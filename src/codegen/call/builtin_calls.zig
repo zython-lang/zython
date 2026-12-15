@@ -859,7 +859,8 @@ pub fn emitNamedCall(self: *Codegen, node: *Node, scope: *Scope) CodegenError!bo
             if (try codegen.arrgen.emitLen(self, c.args[0], scope)) return true;
             const arg_ty = self.typeOf(c.args[0]);
             if (arg_ty != null and arg_ty.?.kind == .instance and
-                self.m.classMethod(arg_ty.?.class_name, "__len__") != null)
+                self.m.classMethod(arg_ty.?.class_name, "__len__") != null and
+                !self.m.isClassAttrMutated(arg_ty.?.class_name, "__len__"))
             {
                 // (What `__len__` returns must be an integer, not negative:
                 // Python's TypeError / ValueError, raised where caught.)
@@ -928,7 +929,8 @@ pub fn emitNamedCall(self: *Codegen, node: *Node, scope: *Scope) CodegenError!bo
             const dunder = if (std.mem.eql(u8, name, "str")) "__str__" else "__repr__";
             // (The class itself, `repr(C)`: its type's, `<class '...'>`.)
             if (arg_ty != null and arg_ty.?.kind == .instance and !arg_ty.?.is_class_ref and
-                self.m.classMethod(arg_ty.?.class_name, dunder) != null)
+                self.m.classMethod(arg_ty.?.class_name, dunder) != null and
+                !self.m.isClassAttrMutated(arg_ty.?.class_name, dunder))
             {
                 // (Its result as text: a method that gives a value of any
                 // type, the text it holds, else Python's TypeError.)
@@ -1225,11 +1227,17 @@ pub fn emitNamedCall(self: *Codegen, node: *Node, scope: *Scope) CodegenError!bo
     // and instances defining __call__ are callable.
     if (std.mem.eql(u8, name, "callable") and c.args.len >= 1) {
         const ot = self.typeOf(c.args[0]);
-        // A value of any type: decided when it runs.
-        if (ot != null and ot.?.kind == .dynamic) {
-            try self.ws("__zy_callable_rt(");
+        // A value of any type, or an instance whose `__call__` can be mutated,
+        // or a mutated class/instance member: decided when it runs.
+        const mut_callable = (ot != null and ot.?.kind == .instance and !ot.?.is_class_ref and self.m.classes.contains(ot.?.class_name) and self.m.isClassAttrMutated(ot.?.class_name, "__call__")) or
+            (c.args[0].kind == .member and blk_mc: {
+                const mt = self.typeOf(c.args[0].data.member.target) orelse break :blk_mc false;
+                break :blk_mc mt.kind == .instance and self.m.classes.contains(mt.class_name) and self.m.isMethodMutated(mt.class_name, c.args[0].data.member.name, mt.is_class_ref, mt.is_polymorphic);
+            });
+        if ((ot != null and ot.?.kind == .dynamic) or mut_callable) {
+            try self.ws("__zy_callable_rt(ZyAny.from(");
             try self.emitExpr(c.args[0], scope);
-            try self.ws(")");
+            try self.ws("))");
             return true;
         }
         var ok = false;

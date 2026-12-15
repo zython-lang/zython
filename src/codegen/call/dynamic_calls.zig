@@ -196,9 +196,10 @@ pub fn emitDynContainerCall(self: *Codegen, recv_zig: ?[]const u8, recv: *Node, 
 
 
 pub fn dynContainerName(mname: []const u8, nargs: usize) []const u8 {
-    // (`pop`, which may raise: its form that does, caught where the call is.)
+    // (`pop`, `remove`, `add`, which may raise: their forms that do, caught where the call is.)
     if (std.mem.eql(u8, mname, "pop")) return if (nargs >= 1) "popAtTry" else "popTry";
     if (std.mem.eql(u8, mname, "remove")) return "removeTry";
+    if (std.mem.eql(u8, mname, "add")) return "addTry";
     return mname;
 }
 

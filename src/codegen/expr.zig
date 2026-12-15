@@ -548,6 +548,26 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
             };
             const gi_class: ?[]const u8 = if (tgt_ty != null and tgt_ty.?.kind == .instance) tgt_ty.?.class_name else null;
             if (gi_class != null and !(tgt_ty != null and tgt_ty.?.kind == .instance and tgt_ty.?.is_class_ref) and
+                self.m.classes.contains(gi_class.?) and self.m.isClassAttrMutated(gi_class.?, "__getitem__"))
+            {
+                if (try exceptions.wrapForAny(self)) |wr| {
+                    try self.ws(wr.prefix);
+                    try self.ws("__zy_any_getitem_try(ZyAny.from(");
+                    try self.emitExpr(idx.target, scope);
+                    try self.ws("), ZyAny.from(");
+                    try self.emitExpr(idx.index, scope);
+                    try self.ws("))");
+                    try self.ws(wr.suffix);
+                    return;
+                }
+                try self.ws("ZyAny.from(");
+                try self.emitExpr(idx.target, scope);
+                try self.ws(").index(ZyAny.from(");
+                try self.emitExpr(idx.index, scope);
+                try self.ws("))");
+                return;
+            }
+            if (gi_class != null and !(tgt_ty != null and tgt_ty.?.kind == .instance and tgt_ty.?.is_class_ref) and
                 self.m.classMethod(gi_class.?, "__getitem__") != null)
             {
                 const mm = try self.targetOf(node);
@@ -939,9 +959,12 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
             };
             // `C.m` (`cls.m`) read as a value, or a function of no receiver
             // through an object (`obj.sm`): the class's function through
-            // `__get__`, as `getattr(C, "m")` gives it.
+            // `__get__`, as `getattr(C, "m")` gives it — unless mutated at
+            // runtime (then `classAttrAtRuntime`/`objClassAttrAtRuntime` reads
+            // the live namespace below).
             if (self.typeOf(node.data.member.target)) |tt| if (tt.kind == .instance and self.m.classes.contains(tt.class_name) and
-                (tt.is_class_ref or self.m.isStaticMethod(tt.class_name, node.data.member.name)))
+                (tt.is_class_ref or self.m.isStaticMethod(tt.class_name, node.data.member.name)) and
+                !self.m.isMethodMutated(tt.class_name, node.data.member.name, tt.is_class_ref, tt.is_polymorphic))
             {
                 if (try emitClassFnValue(self, node, tt, scope)) return;
             };
@@ -1153,7 +1176,7 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
                         !(self.cur_method_name != null and std.mem.eql(u8, self.cur_method_name.?, "__getattribute__"))));
             // `C.x` that the class keeps when the program runs (or no class
             // of its MRO declares): its namespace, along the MRO.
-            if (self.classAttrAtRuntime(node.data.member.target, node.data.member.name)) {
+            if (!self.store_target and self.classAttrAtRuntime(node.data.member.target, node.data.member.name)) {
                 const wrap = try exceptions.wrapFor(self, "AttributeError");
                 const nt = self.typeOf(node);
                 const conv = nt != null and nt.?.kind != .dynamic and nt.?.kind != .unknown;
@@ -1193,7 +1216,9 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
                 // (Its class may have it when the program runs.)
                 const via_cls = if (self.typeOf(node.data.member.target)) |t0| blk: {
                     const t = if (t0.kind == .optional and t0.elem != null) t0.elem.? else t0;
-                    break :blk t.kind == .instance and self.classNsName(t.class_name, node.data.member.name);
+                    break :blk t.kind == .instance and (self.classNsName(t.class_name, node.data.member.name) or
+                        self.m.isClassAttrMutated(t.class_name, "__getattr__") or
+                        self.m.isClassAttrMutated(t.class_name, "__getattribute__"));
                 } else false;
                 try self.w("{s}{s}(", .{ if (via_cls) "__zy_obj_class_getattr" else "__zy_xattr_get", if (wrap != null) "_try" else "" });
                 try self.emitObjTarget(node.data.member.target, node.data.member.name, node.line, scope);
@@ -1388,10 +1413,12 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
                 }
             }
             // Instance @property getter: obj.prop -> Class_prop(@constCast(&obj))
+            // (Skip static shortcut when `prop` may be mutated/deleted on the class.)
             const mtgt_ty = self.typeOf(mem.target);
             if (mtgt_ty != null and mtgt_ty.?.kind == .instance and
                 !mtgt_ty.?.is_class_ref and
-                self.m.isProperty(mtgt_ty.?.class_name, mem.name))
+                self.m.isProperty(mtgt_ty.?.class_name, mem.name) and
+                !self.m.isMethodMutated(mtgt_ty.?.class_name, mem.name, false, mtgt_ty.?.is_polymorphic))
             {
                 // Un getter que puede lanzar se envuelve como cualquier llamada.
                 // (On a value of a hierarchy, its dispatcher: `methodCallee`.)
@@ -1423,7 +1450,7 @@ pub fn emitExpr(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
             // A class variable a base declares that the object's class may
             // hold in its namespace when the program runs: Python's lookup
             // then, along the MRO (the descriptor rule included).
-            if (self.objClassAttrAtRuntime(mem.target, mem.name)) {
+            if (!self.store_target and self.objClassAttrAtRuntime(mem.target, mem.name)) {
                 const wrap = try exceptions.wrapFor(self, "AttributeError");
                 const nt = self.typeOf(node);
                 const conv = nt != null and nt.?.kind != .dynamic and nt.?.kind != .unknown;
@@ -5778,7 +5805,11 @@ pub fn emitTruthy(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void 
         },
         .instance => {
             const cn = ty.?.class_name;
-            if (self.m.classMethod(cn, "__bool__") != null) {
+            if (self.m.classes.contains(cn) and (self.m.isClassAttrMutated(cn, "__bool__") or self.m.isClassAttrMutated(cn, "__len__"))) {
+                try self.ws("__zy_truthy(ZyAny.from(");
+                try self.emitExpr(node, scope);
+                try self.ws("))");
+            } else if (self.m.classMethod(cn, "__bool__") != null) {
                 // (What it returns, as a truth value: a dynamic one too; what
                 // it raises goes on, `truthWrap`.)
                 // (No bool is Python's TypeError, `__zy_bool_ret_try`.)

@@ -315,7 +315,11 @@ pub fn walkIndexExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError
     if (tt.kind == .instance) {
         if (classes.classMethod(self, tt.class_name, "__getitem__")) |m| {
             node.target = try classes.specializeOnReceiver(self, tt.class_name, m, tt, &[_]*Type{it}, node.line, node.col);
+            if (self.isClassAttrMutated(tt.class_name, "__getitem__")) return self.store.mkDynamic();
             return try @import("expr_calls.zig").methodCallRet(self, tt, "__getitem__", node.target.?) orelse self.store.mkUnknown();
+        }
+        if (self.classes.contains(tt.class_name) and self.isClassAttrMutated(tt.class_name, "__getitem__")) {
+            return self.store.mkDynamic();
         }
     }
     // A field not resolved yet (`self.d = None`, filled by a method walked

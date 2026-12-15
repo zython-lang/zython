@@ -1231,11 +1231,14 @@ const ZyAny = union(enum) {
     /// El método por nombre de un objeto que lo resuelve él mismo (uno de
     /// una extensión de C: `arr.append(x)` sobre un `array.array`).
     fn objCall(self: __ZSelf, name: []const u8, args: anytype) ?__ZSelf {
+        return self.objCallTry(name, args) catch __zy_unhandled();
+    }
+    fn objCallTry(self: __ZSelf, name: []const u8, args: anytype) __zy_RErr!?__ZSelf {
         if (self != .obj) return null;
         const c = self.obj.vt.call orelse return null;
         var xs = ZyList(__ZSelf).init();
         inline for (args) |a| xs.append(a);
-        return c(self.obj.ptr, name, .{ .tuple = __zy_box_handle(xs) }, __ZSelf.fromNone()) catch __zy_unhandled();
+        return try c(self.obj.ptr, name, .{ .tuple = __zy_box_handle(xs) }, __ZSelf.fromNone());
     }
     /// The bytearray a dynamic value holds (its methods that change it in
     /// place are these container methods too: `buf.extend(b)`).
@@ -1251,9 +1254,13 @@ const ZyAny = union(enum) {
         self.asList().append(v);
     }
     fn add(self: __ZSelf, v_in: anytype) void {
+        self.addTry(v_in) catch __zy_unhandled();
+    }
+    fn addTry(self: __ZSelf, v_in: anytype) __zy_RErr!void {
         const v = __ZSelf.from(v_in);
-        if (self.objCall("add", .{v})) |_| return;
-        if (self != .set) @panic("AttributeError: this dynamic value has no attribute 'add'");
+        if (try self.objCallTry("add", .{v})) |_| return;
+        if (self != .set) return __zy_raise(__ZY_ATTRIBUTE_ERROR, std.fmt.allocPrint(__zy_str_alloc(), "'{s}' object has no attribute 'add'", .{__zy_type_repr_name(__zy_dyn_typename(self))}) catch "AttributeError");
+        if (self.asSet().frozen) return __zy_raise(__ZY_ATTRIBUTE_ERROR, "'frozenset' object has no attribute 'add'");
         self.asSet().add(v);
     }
     fn insert(self: __ZSelf, i_in: anytype, v_in: anytype) void {
@@ -1745,6 +1752,11 @@ fn __zy_isinstance_rt(x: ZyAny, cls: ZyAny) bool {
 fn __zy_callable_rt(x: ZyAny) bool {
     if (x != .obj) return false;
     const vt = x.obj.vt;
+    if (vt.program_class and vt.rt == null) {
+        if (__zy_vt_has_ns_override(vt, "__call__")) return __zy_vt_lookup(vt, "__call__") != null;
+        for (vt.meths) |m| if (std.mem.eql(u8, m, "__call__")) return true;
+        return false;
+    }
     if (vt.function or vt.callobj != null) return true;
     for (vt.meths) |m| if (std.mem.eql(u8, m, "__call__")) return true;
     return !vt.program_class and vt.call != null and vt.meths.len == 0;

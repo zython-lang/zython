@@ -368,7 +368,9 @@ fn binaryOpType(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!*Typ
         // Python's whole protocol when it runs (`needsProto`): each method
         // for the other operand's type (the operator bridge holds them) and
         // the dynamic operation.
-        if (needsProto(self, fwd, null, rev, null, lt, rt, rname)) {
+        const fwd_mut = lt.kind == .instance and !lt.is_class_ref and self.classes.contains(lt.class_name) and self.isClassAttrMutated(lt.class_name, dname);
+        const rev_mut = rt.kind == .instance and !rt.is_class_ref and self.classes.contains(rt.class_name) and self.isClassAttrMutated(rt.class_name, rname);
+        if (fwd_mut or rev_mut or needsProto(self, fwd, null, rev, null, lt, rt, rname)) {
             if (fwd) |m| _ = try classes.specializeOnReceiver(self, lt.class_name, m, lt, &[_]*Type{rt}, node.line, node.col);
             if (rev) |m| _ = try classes.specializeOnReceiver(self, rt.class_name, m, rt, &[_]*Type{lt}, node.line, node.col);
             node.target = null;

@@ -114,7 +114,10 @@ pub fn run(a: std.mem.Allocator, program: *Node) !void {
     try @import("desugar/classes.zig").classBodyWrappedMethods(a, program);
     // (After it: what is left of `staticmethod(f)` / `classmethod(f)`.)
     try @import("desugar/classes.zig").descrWrapCalls(a, program);
-    try classMethodAssigns(a, program);
+    // Dynamic class method/attribute assignments (`C.m = f`, `setattr(C, ...)`)
+    // are executed faithfully at runtime into `C`'s namespace so temporal
+    // ordering, conditional branches, closures, and `del C.m` match CPython.
+    // (Do NOT fold `C.m = f` statically into `cd.methods`.)
     try classReassigns(a, program);
     try classPropertyCalls(a, program);
     try @import("desugar/classes.zig").propertyCalls(a, program);

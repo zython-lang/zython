@@ -101,6 +101,15 @@ fn emitBinopBridge(self: *Codegen, class_name: []const u8) CodegenError!void {
         var any = false;
         for (ops) |o| {
             const dn = if (rev) o.rev else o.fwd;
+            if (dn.len > 0 and self.m.isClassAttrMutated(class_name, dn)) {
+                if (!any) {
+                    try self.writeIndent();
+                    try self.w("pub fn __zy_{s}binop_p(self: *@This(), other: ZyAny, op: u8) __zy_RErr!?ZyAny {{\n", .{if (rev) "r" else ""});
+                    any = true;
+                }
+                try self.writeIndent();
+                try self.w("    if (op == '{c}' and __zy_has_cls_ns_override(@This(), \"{s}\")) return try __zy_call_dunder_ns_try(@This(), self, \"{s}\", &.{{other}});\n", .{ o.op, dn, dn });
+            }
             for (try self.m.methodSpecsInOrder(class_name, dn)) |mi| {
                 if (mi.params.len < 2) continue;
                 if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
@@ -196,18 +205,21 @@ fn emitItemBridge(self: *Codegen, class_name: []const u8) CodegenError!void {
         any_call = true;
     }
     // Bound as `obj.__call__(...)` is when it runs: by the same table of
-    // methods (`__zy_meth_call`, its defaults included).
-    if (any_call) {
+    // methods (`__zy_meth_call`, its defaults included). Also emitted when
+    // `__call__` can be installed/mutated dynamically on the class.
+    if (any_call or self.m.isClassAttrMutated(class_name, "__call__")) {
         try self.writeIndent();
         try self.ws("pub fn __zy_call_p(self: *@This(), a: []const ZyAny, kw: ZyAny) __zy_RErr!ZyAny {\n");
         try self.writeIndent();
         try self.ws("    if (try __zy_meth_call_kw(ZyAny.from(self), \"__call__\", a, kw)) |r| return r;\n");
         try self.writeIndent();
-        try self.w("    return __zy_raise(__ZY_TYPE_ERROR, std.fmt.allocPrint(__zy_str_alloc(), \"{s}.__call__() got {{d}} arguments it cannot take\", .{{a.len}}) catch \"TypeError\");\n", .{Codegen.displayName(class_name)});
+        try self.w("    return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object is not callable\");\n", .{Codegen.displayName(class_name)});
         try self.writeIndent();
         try self.ws("}\n");
     }
     inline for (brs) |b| {
+        const mut_b = self.m.isClassAttrMutated(class_name, b.dn);
+        var found_mi: ?@TypeOf(self.m.methods.items[0]) = null;
         for (self.m.methods.items) |mi| {
             if (!std.mem.eql(u8, mi.class_name, class_name) or !std.mem.eql(u8, mi.method_name, b.dn) or mi.params.len != b.nargs + 1) continue;
             if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
@@ -217,22 +229,48 @@ fn emitItemBridge(self: *Codegen, class_name: []const u8) CodegenError!void {
                 all_dyn = false;
             };
             if (!all_dyn) continue;
+            found_mi = mi;
+            break;
+        }
+        if (found_mi != null or mut_b) {
             const call_args: []const u8 = comptime switch (b.nargs) {
                 0 => "",
                 1 => ", k",
                 else => ", k, v",
             };
-            const body: []const u8 = comptime if (std.mem.eql(u8, b.fname, "getitem"))
-                "return ZyAny.from(try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s})));"
-            else if (std.mem.eql(u8, b.fname, "len"))
-                "const __r = try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s})); return (try __zy_len_result_try(__r)).toI64();"
-            else
-                "_ = try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s}));";
             try self.writeIndent();
             try self.w("pub fn __zy_{s}_p(self: *@This(){s}{s} {{ ", .{ b.fname, if (b.nargs > 0) ", " else "", b.sig });
-            try self.w(body, .{ mi.mangled_name, mi.mangled_name, call_args });
+            if (mut_b) {
+                if (comptime std.mem.eql(u8, b.fname, "getitem")) {
+                    try self.w("if (__zy_has_cls_ns_override(@This(), \"__getitem__\")) {{ return (try __zy_call_dunder_ns_try(@This(), self, \"__getitem__\", &.{{k}})) orelse __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object is not subscriptable\"); }} ", .{Codegen.displayName(class_name)});
+                } else if (comptime std.mem.eql(u8, b.fname, "setitem")) {
+                    try self.w("if (__zy_has_cls_ns_override(@This(), \"__setitem__\")) {{ _ = (try __zy_call_dunder_ns_try(@This(), self, \"__setitem__\", &.{{ k, v }})) orelse return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object does not support item assignment\"); return; }} ", .{Codegen.displayName(class_name)});
+                } else if (comptime std.mem.eql(u8, b.fname, "delitem")) {
+                    try self.w("if (__zy_has_cls_ns_override(@This(), \"__delitem__\")) {{ _ = (try __zy_call_dunder_ns_try(@This(), self, \"__delitem__\", &.{{k}})) orelse return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object does not support item deletion\"); return; }} ", .{Codegen.displayName(class_name)});
+                } else if (comptime std.mem.eql(u8, b.fname, "len")) {
+                    try self.w("if (__zy_has_cls_ns_override(@This(), \"__len__\")) {{ const __r = (try __zy_call_dunder_ns_try(@This(), self, \"__len__\", &.{{}})) orelse return __zy_raise(__ZY_TYPE_ERROR, \"object of type '{s}' has no len()\"); return (try __zy_len_result_try(__r)).toI64(); }} ", .{Codegen.displayName(class_name)});
+                }
+            }
+            if (found_mi) |mi| {
+                const body: []const u8 = comptime if (std.mem.eql(u8, b.fname, "getitem"))
+                    "return ZyAny.from(try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s})));"
+                else if (std.mem.eql(u8, b.fname, "len"))
+                    "const __r = try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s})); return (try __zy_len_result_try(__r)).toI64();"
+                else
+                    "_ = try __zy_eu({s}(__ze_self(@TypeOf({s}), @constCast(&self)){s}));";
+                try self.w(body, .{ mi.mangled_name, mi.mangled_name, call_args });
+            } else {
+                if (comptime std.mem.eql(u8, b.fname, "getitem")) {
+                    try self.w("return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object is not subscriptable\");", .{Codegen.displayName(class_name)});
+                } else if (comptime std.mem.eql(u8, b.fname, "setitem")) {
+                    try self.w("return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object does not support item assignment\");", .{Codegen.displayName(class_name)});
+                } else if (comptime std.mem.eql(u8, b.fname, "delitem")) {
+                    try self.w("return __zy_raise(__ZY_TYPE_ERROR, \"'{s}' object does not support item deletion\");", .{Codegen.displayName(class_name)});
+                } else {
+                    try self.w("return __zy_raise(__ZY_TYPE_ERROR, \"object of type '{s}' has no len()\");", .{Codegen.displayName(class_name)});
+                }
+            }
             try self.ws(" }\n");
-            break;
         }
     }
 }
@@ -730,9 +768,18 @@ pub fn emitClassStruct(self: *Codegen, class_name: []const u8) CodegenError!void
         try self.writeIndent();
         try self.w("fn __zy_lt_m(self: {s}, other: {s}) bool {{ return __zy_eq_result(__zy_bridged({s}({s}, __zy_conv_as(@typeInfo(@TypeOf({s})).@\"fn\".params[1].type.?, {s}){s})){s}); }}\n", .{ s_ty, s_ty, ln, s_arg, ln, o_arg, try tailDefaultsFrom(self, class_name, "__lt__", 2, ln), try bridgeCatch(self, class_name, "__lt__") });
     };
-    if (self.m.classMethod(class_name, "__repr__") != null and hasMethodInst(self, class_name, "__repr__")) {
+    const mut_repr = !codegen.core_mode and self.m.isClassAttrMutated(class_name, "__repr__");
+    if (mut_repr or (self.m.classMethod(class_name, "__repr__") != null and hasMethodInst(self, class_name, "__repr__"))) {
         try self.writeIndent();
-        try self.w("fn __zy_repr_m(self: {s}) []const u8 {{ return __zy_bridged_as([]const u8, {s}___repr__({s}{s})){s}; }}\n", .{ s_ty, class_name, s_arg, try tailDefaults(self, class_name, "__repr__"), try bridgeCatch(self, class_name, "__repr__") });
+        try self.w("fn __zy_repr_m(self: {s}) []const u8 {{ ", .{s_ty});
+        if (mut_repr) {
+            try self.ws("if (__zy_has_cls_ns_override(@This(), \"__repr__\")) { if (__zy_call_dunder_ns_try(@This(), self, \"__repr__\", &.{}) catch __zy_unhandled()) |__r| return __zy_dunder_text(\"__repr__\", __r); return std.fmt.allocPrint(__zy_str_alloc(), \"<{s}.{s} object at 0x{x}>\", .{ if (@hasDecl(@This(), \"__zy_module\")) @This().__zy_module else \"__main__\", @This().__zy_pyname, @intFromPtr(self) }) catch \"<object>\"; } ");
+        }
+        if (self.m.classMethod(class_name, "__repr__") != null and hasMethodInst(self, class_name, "__repr__")) {
+            try self.w("return __zy_bridged_as([]const u8, {s}___repr__({s}{s})){s}; }}\n", .{ class_name, s_arg, try tailDefaults(self, class_name, "__repr__"), try bridgeCatch(self, class_name, "__repr__") });
+        } else {
+            try self.ws("return std.fmt.allocPrint(__zy_str_alloc(), \"<{s}.{s} object at 0x{x}>\", .{ if (@hasDecl(@This(), \"__zy_module\")) @This().__zy_module else \"__main__\", @This().__zy_pyname, @intFromPtr(self) }) catch \"<object>\"; }\n");
+        }
     } else if (hasMsgField(self, class_name) and self.m.classMethod(class_name, "__repr__") == null) {
         // A user exception: `BaseException.__repr__`, from its arguments.
         try self.writeIndent();
@@ -745,9 +792,18 @@ pub fn emitClassStruct(self: *Codegen, class_name: []const u8) CodegenError!void
         try self.writeIndent();
         try self.w("pub fn __zy_finalize(self: *@This()) void {{ _ = __zy_eu({s}___del__(self{s})) catch {{}}; }}\n", .{ class_name, try tailDefaults(self, class_name, "__del__") });
     }
-    if (self.m.classMethod(class_name, "__str__") != null and hasMethodInst(self, class_name, "__str__")) {
+    const mut_str = !codegen.core_mode and self.m.isClassAttrMutated(class_name, "__str__");
+    if (mut_str or (self.m.classMethod(class_name, "__str__") != null and hasMethodInst(self, class_name, "__str__"))) {
         try self.writeIndent();
-        try self.w("fn __zy_str_m(self: {s}) []const u8 {{ return __zy_bridged_as([]const u8, {s}___str__({s}{s})){s}; }}\n", .{ s_ty, class_name, s_arg, try tailDefaults(self, class_name, "__str__"), try bridgeCatch(self, class_name, "__str__") });
+        try self.w("fn __zy_str_m(self: {s}) []const u8 {{ ", .{s_ty});
+        if (mut_str) {
+            try self.ws("if (__zy_has_cls_ns_override(@This(), \"__str__\")) { if (__zy_call_dunder_ns_try(@This(), self, \"__str__\", &.{}) catch __zy_unhandled()) |__r| return __zy_dunder_text(\"__str__\", __r); if (comptime @hasDecl(@This(), \"__zy_repr_m\")) return self.__zy_repr_m(); return std.fmt.allocPrint(__zy_str_alloc(), \"<{s}.{s} object at 0x{x}>\", .{ if (@hasDecl(@This(), \"__zy_module\")) @This().__zy_module else \"__main__\", @This().__zy_pyname, @intFromPtr(self) }) catch \"<object>\"; } ");
+        }
+        if (self.m.classMethod(class_name, "__str__") != null and hasMethodInst(self, class_name, "__str__")) {
+            try self.w("return __zy_bridged_as([]const u8, {s}___str__({s}{s})){s}; }}\n", .{ class_name, s_arg, try tailDefaults(self, class_name, "__str__"), try bridgeCatch(self, class_name, "__str__") });
+        } else {
+            try self.ws("if (comptime @hasDecl(@This(), \"__zy_repr_m\")) return self.__zy_repr_m(); return std.fmt.allocPrint(__zy_str_alloc(), \"<{s}.{s} object at 0x{x}>\", .{ if (@hasDecl(@This(), \"__zy_module\")) @This().__zy_module else \"__main__\", @This().__zy_pyname, @intFromPtr(self) }) catch \"<object>\"; }\n");
+        }
     } else if (hasMsgField(self, class_name)) {
         // Una excepción del usuario que pasó su mensaje a `super().__init__`
         // se imprime como ese mensaje: es el `Exception.__str__` de Python.
@@ -827,24 +883,47 @@ pub fn emitClassStruct(self: *Codegen, class_name: []const u8) CodegenError!void
         break;
     }
     // `if obj:` / `not obj` with the object held as a dynamic value: its
-    // `__bool__`.
-    for (self.m.methods.items) |mi| {
-        if (!std.mem.eql(u8, mi.class_name, class_name) or mi.params.len != 1) continue;
-        if (!std.mem.eql(u8, mi.method_name, "__bool__")) continue;
-        if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
+    // `__bool__` (or `__len__`), respecting dynamic class overrides.
+    const mut_bool = !codegen.core_mode and (self.m.isClassAttrMutated(class_name, "__bool__") or self.m.isClassAttrMutated(class_name, "__len__"));
+    if (mut_bool) {
+        var static_bool: ?[]const u8 = null;
+        var static_len: ?[]const u8 = null;
+        for (self.m.methods.items) |mi| {
+            if (!std.mem.eql(u8, mi.class_name, class_name) or mi.params.len != 1) continue;
+            if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
+            if (std.mem.eql(u8, mi.method_name, "__bool__")) static_bool = mi.mangled_name;
+            if (std.mem.eql(u8, mi.method_name, "__len__")) static_len = mi.mangled_name;
+        }
         try self.writeIndent();
-        try self.w("pub fn __zy_bool_p(self: *@This()) __zy_RErr!bool {{ return __zy_bool_ret_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); }}\n", .{ mi.mangled_name, mi.mangled_name });
-        break;
+        try self.ws("pub fn __zy_bool_p(self: *@This()) __zy_RErr!bool { ");
+        try self.ws("if (__zy_has_cls_ns_override(@This(), \"__bool__\")) { if (try __zy_call_dunder_ns_try(@This(), self, \"__bool__\", &.{})) |__r| return __zy_bool_ret_try(__r); } else ");
+        if (static_bool) |sb| {
+            try self.w("return __zy_bool_ret_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); ", .{ sb, sb });
+        } else try self.ws("{} ");
+        try self.ws("if (__zy_has_cls_ns_override(@This(), \"__len__\")) { if (try __zy_call_dunder_ns_try(@This(), self, \"__len__\", &.{})) |__r| return __zy_len_truth_try(__r); } else ");
+        if (static_len) |sl| {
+            try self.w("return __zy_len_truth_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); ", .{ sl, sl });
+        } else try self.ws("{} ");
+        try self.ws("return true; }\n");
+    } else {
+        for (self.m.methods.items) |mi| {
+            if (!std.mem.eql(u8, mi.class_name, class_name) or mi.params.len != 1) continue;
+            if (!std.mem.eql(u8, mi.method_name, "__bool__")) continue;
+            if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
+            try self.writeIndent();
+            try self.w("pub fn __zy_bool_p(self: *@This()) __zy_RErr!bool {{ return __zy_bool_ret_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); }}\n", .{ mi.mangled_name, mi.mangled_name });
+            break;
+        }
+        // Without `__bool__`: its `__len__`, not zero (as Python falls back).
+        if (self.m.classMethod(class_name, "__bool__") == null) for (self.m.methods.items) |mi| {
+            if (!std.mem.eql(u8, mi.class_name, class_name) or mi.params.len != 1) continue;
+            if (!std.mem.eql(u8, mi.method_name, "__len__")) continue;
+            if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
+            try self.writeIndent();
+            try self.w("pub fn __zy_bool_p(self: *@This()) __zy_RErr!bool {{ return __zy_len_truth_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); }}\n", .{ mi.mangled_name, mi.mangled_name });
+            break;
+        };
     }
-    // Without `__bool__`: its `__len__`, not zero (as Python falls back).
-    if (self.m.classMethod(class_name, "__bool__") == null) for (self.m.methods.items) |mi| {
-        if (!std.mem.eql(u8, mi.class_name, class_name) or mi.params.len != 1) continue;
-        if (!std.mem.eql(u8, mi.method_name, "__len__")) continue;
-        if (std.mem.indexOf(u8, mi.mangled_name, "__super_") != null) continue;
-        try self.writeIndent();
-        try self.w("pub fn __zy_bool_p(self: *@This()) __zy_RErr!bool {{ return __zy_len_truth_try({s}(__ze_self(@TypeOf({s}), @constCast(&self)))); }}\n", .{ mi.mangled_name, mi.mangled_name });
-        break;
-    };
     if (self.m.classMethod(class_name, "__hash__") != null and hasMethodInst(self, class_name, "__hash__")) {
         // Un objeto como clave de un dict o elemento de un set: su hash.
         try self.writeIndent();

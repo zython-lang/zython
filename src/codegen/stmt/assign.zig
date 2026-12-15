@@ -462,6 +462,27 @@ fn emitAssignStmtInner(self: *Codegen, node: *Node, scope: *Scope) CodegenError!
         // property with a setter: by the class of the object, its setter,
         // or the field (`polyPropertyStore`).
         if (tn.kind == .member) if (try polyPropertyStore(self, tn, a.value, scope)) return;
+        // Dynamic attribute store on an instance when `C.attr` may have been
+        // replaced by (or deleted from) a data descriptor (`property`, `__set__`)
+        // at runtime: check MRO data descriptor first, else store on instance.
+        if (tn.kind == .member and !a.raw_attr) if (self.typeOf(tn.data.member.target)) |rty0| {
+            const rty = if (rty0.kind == .optional and rty0.elem != null) rty0.elem.? else rty0;
+            const in_sa = self.cur_method_name != null and std.mem.eql(u8, self.cur_method_name.?, "__setattr__");
+            if (rty.kind == .instance and !rty.is_class_ref and self.m.classes.contains(rty.class_name) and
+                !in_sa and !self.classDefinesDunder(rty.class_name, "__setattr__") and
+                self.m.isDataDescrMutated(rty.class_name, tn.data.member.name))
+            {
+                const raises = self.cur_can_raise or self.cur_try_label != null;
+                const wr: exceptions.RaiseWrap = if (raises) try exceptions.raiseWrap(self) else .{};
+                try self.writeIndent();
+                try self.w("{s}__zy_obj_setattr_dyn{s}(", .{ wr.prefix, if (raises) "_try" else "" });
+                try self.emitObjTarget(tn.data.member.target, tn.data.member.name, node.line, scope);
+                try self.w(", \"{s}\", ZyAny.from(", .{tn.data.member.name});
+                try self.emitExpr(a.value, scope);
+                try self.w(")){s};\n", .{wr.suffix});
+                return;
+            }
+        };
         // @property setter: obj.prop = val -> Class_prop_setter(&obj, val)
         if (tn.kind == .member) {
             const recv_ty = self.typeOf(tn.data.member.target);
@@ -511,12 +532,16 @@ fn emitAssignStmtInner(self: *Codegen, node: *Node, scope: *Scope) CodegenError!
                 return;
             }
         }
-        // `C.attr = v` with `attr` a name `C` does not declare itself: in
-        // its namespace (mono `class_ns_names`).
+        // `C.attr = v` on a class of the program: route all method overrides,
+        // dynamically mutated attributes, and runtime namespace attributes
+        // through `__zy_class_setattr` (updates `vt.ns` + `mut_ver`, or typed
+        // class var when appropriate). Never fall through to an invalid LHS.
         if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |tt| if (tt.kind == .instance and tt.is_class_ref and
-            self.m.classes.contains(tt.class_name) and self.m.classMethod(tt.class_name, tn.data.member.name) == null and
-            !(if (self.m.class_vars.get(tt.class_name)) |cvm| cvm.contains(tn.data.member.name) else false) and
-            self.classNsName(tt.class_name, tn.data.member.name))
+            self.m.classes.contains(tt.class_name) and
+            (self.m.isClassAttrMutated(tt.class_name, tn.data.member.name) or
+                self.m.classMethod(tt.class_name, tn.data.member.name) != null or
+                (!(if (self.m.class_vars.get(tt.class_name)) |cvm| cvm.contains(tn.data.member.name) else false) and
+                    self.classNsName(tt.class_name, tn.data.member.name))))
         {
             try self.writeIndent();
             try self.ws("_ = __zy_class_setattr(__zy_class_obj(");
@@ -887,9 +912,18 @@ fn emitAssignStmtInner(self: *Codegen, node: *Node, scope: *Scope) CodegenError!
                 return;
             }
         }
-        // `obj.nuevo = v` con un nombre que la clase no declara: un
-        // atributo propio de ese objeto (`__ZyXattr`), como en Python.
-        if (tn.kind == .member and self.isXattr(tn.data.member.target, tn.data.member.name) and
+        // `obj.nuevo = v` con un nombre que la clase no declara, o `obj.m = v`
+        // sombreando un método no-property de la clase: atributo propio de ese
+        // objeto (`__ZyXattr`), como en Python.
+        if (tn.kind == .member and (self.isXattr(tn.data.member.target, tn.data.member.name) or blk_sh: {
+            const r0 = self.typeOf(tn.data.member.target) orelse break :blk_sh false;
+            const r = if (r0.kind == .optional and r0.elem != null) r0.elem.? else r0;
+            break :blk_sh r.kind == .instance and !r.is_class_ref and !r.is_polymorphic and
+                self.m.classes.contains(r.class_name) and
+                self.m.classMethod(r.class_name, tn.data.member.name) != null and
+                !self.m.isProperty(r.class_name, tn.data.member.name) and
+                self.m.fieldType(r.class_name, tn.data.member.name) == null;
+        }) and
             (a.raw_attr or !self.classDefinesDunder(self.objClassName(tn.data.member.target), "__setattr__")))
         {
             // A class with `__slots__` all the way up has no

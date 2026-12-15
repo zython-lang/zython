@@ -9,7 +9,7 @@ files, through `zy lsp` and `zy dap`.
 ```
 npm install
 npx @vscode/vsce package
-code --install-extension zython-0.1.0.vsix
+code --install-extension zython-0.1.1.vsix
 ```
 
 `zy` must be on the `PATH`, or set `zython.path` in the settings.

@@ -2,7 +2,7 @@
   "name": "zython",
   "displayName": "Zython",
   "description": "Zython for Python files: errors, hover with inferred types, go to definition, completion and a debugger, through `zy lsp` and `zy dap`.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "zython",
   "license": "MIT",
   "engines": { "vscode": "^1.85.0" },

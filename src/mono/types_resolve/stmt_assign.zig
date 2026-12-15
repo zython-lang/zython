@@ -531,6 +531,35 @@ pub fn walkAssignStmt(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
                     !(if (self.class_vars.get(owner_ty.class_name)) |cvm| cvm.contains(tn.data.member.name) else false) and
                     classVarMap(self, owner_ty.class_name, tn.data.member.name) != null;
                 if (to_ns) try self.class_ns_names.put(self.arena, tn.data.member.name, {});
+                // Dynamic class mutation tracking (`C.m = fn/lambda/descriptor/val`):
+                // track any method override, new class attr, subclass override, or
+                // callable/descriptor replacement of a class var; keep value boxed so
+                // functions/lambdas/closures get full `__zy_dyncall` and never prune.
+                if (owner_ty.is_class_ref and self.classes.contains(owner_ty.class_name)) {
+                    const mname = tn.data.member.name;
+                    const own_cvar = if (self.class_vars.get(owner_ty.class_name)) |cvm| cvm.contains(mname) else false;
+                    const is_meth = classes.classMethod(self, owner_ty.class_name, mname) != null;
+                    const is_callable_or_dyn = vt.kind == .closure or vt.kind == .closure_union or vt.kind == .func or vt.kind == .dynamic or
+                        (vt.kind == .instance and !vt.is_class_ref and (classes.classMethod(self, vt.class_name, "__get__") != null or classes.classMethod(self, vt.class_name, "__set__") != null or classes.classMethod(self, vt.class_name, "__delete__") != null));
+                    if (is_meth or !own_cvar or is_callable_or_dyn) {
+                        try self.noteClassAttrMutated(owner_ty.class_name, mname);
+                        if (self.isDataDescrValue(a.value, vt, true) or classes.isProperty(self, owner_ty.class_name, mname)) {
+                            try self.noteDataDescrMutated(owner_ty.class_name, mname);
+                        }
+                        try @import("function_values.zig").markFnBoxedNode(self, a.value);
+                        try self.exposeDynamicValueClass(vt, node.line, node.col);
+                    }
+                }
+                // Instance-level method shadowing (`a.f = lambda: ...` outside class):
+                // track so method calls on `A` check instance `__ZyXattr` first.
+                if (!owner_ty.is_class_ref and self.classes.contains(owner_ty.class_name)) {
+                    const mname = tn.data.member.name;
+                    if (classes.classMethod(self, owner_ty.class_name, mname) != null and !classes.isProperty(self, owner_ty.class_name, mname)) {
+                        try self.noteInstAttrMutated(owner_ty.class_name, mname);
+                        try @import("function_values.zig").markFnBoxedNode(self, a.value);
+                        try self.exposeDynamicValueClass(vt, node.line, node.col);
+                    }
+                }
                 if (!own_field) if (classVarMap(self, owner_ty.class_name, tn.data.member.name)) |cvm| {
                     if (cvm.get(tn.data.member.name)) |cur| if (isUnresolvedNone(cur)) {
                         const opt = if (vt.kind == .optional) vt else try self.store.mkOptional(vt);
@@ -565,6 +594,24 @@ pub fn walkAssignStmt(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
             if (owner_ty.kind == .instance and !owner_ty.is_class_ref and isUnresolvedNone(vt)) {
                 if (self.class_fields.get(owner_ty.class_name)) |fm| if (fm.get(tn.data.member.name)) |cur|
                     if (!isUnresolvedNone(cur)) try joinField(self, fm, tn.data.member.name, cur, vt);
+            }
+            // Also track `C.attr = None` (or `C.attr = <unknown>` on pass 1) on
+            // methods / non-class-var attributes so mutation is recorded even
+            // when the assigned value is None or unresolved on an early pass.
+            if (owner_ty.kind == .instance and owner_ty.is_class_ref and self.classes.contains(owner_ty.class_name)) {
+                const mname = tn.data.member.name;
+                const own_cvar = if (self.class_vars.get(owner_ty.class_name)) |cvm| cvm.contains(mname) else false;
+                if (!own_cvar or classes.classMethod(self, owner_ty.class_name, mname) != null) {
+                    try self.noteClassAttrMutated(owner_ty.class_name, mname);
+                    try @import("function_values.zig").markFnBoxedNode(self, a.value);
+                }
+            }
+            if (owner_ty.kind == .instance and !owner_ty.is_class_ref and self.classes.contains(owner_ty.class_name)) {
+                const mname = tn.data.member.name;
+                if (classes.classMethod(self, owner_ty.class_name, mname) != null and !classes.isProperty(self, owner_ty.class_name, mname)) {
+                    try self.noteInstAttrMutated(owner_ty.class_name, mname);
+                    try @import("function_values.zig").markFnBoxedNode(self, a.value);
+                }
             }
         }
         // `obj[k] = v` on an object whose class has no `__setitem__`, or on
@@ -1699,6 +1746,19 @@ pub fn walkDelStmt(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!?
         .member => if (walkExpr(self, tgt.data.member.target, scope) catch null) |rt| {
             // `del f.x` on a nested def, lambda, or closure union: made with its dict.
             try self.markClosureFattr(rt);
+            // `del C.attr`: record dynamic class attribute deletion (tombstone).
+            if (rt.kind == .instance and rt.is_class_ref and self.classes.contains(rt.class_name)) {
+                try self.noteClassAttrMutated(rt.class_name, tgt.data.member.name);
+                try self.noteDataDescrMutated(rt.class_name, tgt.data.member.name);
+            } else if (rt.kind == .instance and !rt.is_class_ref and self.classes.contains(rt.class_name) and
+                classes.classMethod(self, rt.class_name, tgt.data.member.name) != null and
+                !classes.isProperty(self, rt.class_name, tgt.data.member.name))
+            {
+                try self.noteInstAttrMutated(rt.class_name, tgt.data.member.name);
+            } else if (rt.kind == .dynamic) {
+                try self.noteClassAttrMutated(null, tgt.data.member.name);
+                try self.noteInstAttrMutated(null, tgt.data.member.name);
+            }
         },
         // (Typed when bound: `del g` of a generator closes it; not a value read.)
         .identifier => if (scope.lookup(tgt.data.identifier.name) != null) {

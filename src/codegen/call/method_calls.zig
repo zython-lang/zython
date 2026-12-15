@@ -105,6 +105,7 @@ pub fn emitMethodCall(self: *Codegen, node: *Node, scope: *Scope, wrap: exceptio
     // `C.m(obj, args)` with `C` a class held by a name: C's method on `obj`
     // (mono's `specializeSuperMethod`, as for `Base.m(obj, args)`).
     if (recv_ty) |rt| if (rt.kind == .instance and rt.is_class_ref and !rt.is_polymorphic and self.m.classes.contains(rt.class_name) and
+        !self.m.isClassAttrMutated(rt.class_name, c.callee.data.member.name) and
         c.args.len >= 1 and c.star_args == null and c.star_kwargs == null) if (unboundObjType(self, c.args[0], scope)) |ot| if (ot.kind == .instance and !ot.is_class_ref and
         !ot.is_polymorphic and self.m.classes.contains(ot.class_name)) if (mono_classes.classMethodFrom(self.m, ot.class_name, rt.class_name, c.callee.data.member.name)) |found| {
         const fd = found.node.data.function_def;
@@ -180,6 +181,7 @@ pub fn emitMethodCall(self: *Codegen, node: *Node, scope: *Scope, wrap: exceptio
     // The same with `obj` of the class or any of its subclasses (a value
     // of the hierarchy): C's method on the class it is, by its tag.
     if (recv_ty) |rt| if (rt.kind == .instance and rt.is_class_ref and !rt.is_polymorphic and self.m.classes.contains(rt.class_name) and
+        !self.m.isClassAttrMutated(rt.class_name, c.callee.data.member.name) and
         c.args.len >= 1 and c.star_args == null and c.star_kwargs == null) if (unboundObjType(self, c.args[0], scope)) |ot| if (ot.kind == .instance and !ot.is_class_ref and
         ot.is_polymorphic) poly: {
         const mname = c.callee.data.member.name;
@@ -432,6 +434,105 @@ pub fn emitMethodCall(self: *Codegen, node: *Node, scope: *Scope, wrap: exceptio
                 try self.emitExpr(a, scope);
             }
             try self.w("}}){s}", .{wr.suffix});
+            return true;
+        }
+        // Dynamically mutated class/instance method dispatch: when `(class_name,
+        // mname)` can be patched, deleted, or shadowed at runtime, emit a
+        // 1-instruction guarded fast path (direct compiled call when unmutated)
+        // backed by the unified single-source-of-truth runtime lookup (`vt.ns`
+        // + tombstones + MRO + `__ZyXattr`). Unmutated classes bypass this
+        // block completely (zero overhead).
+        if (self.m.classes.contains(class_name) and
+            self.m.isMethodMutated(class_name, mname, recv_ty.?.is_class_ref, recv_ty.?.is_polymorphic))
+        {
+            const dyn_raises = self.cur_can_raise or self.cur_try_label != null;
+            const dwr: exceptions.RaiseWrap = if (dyn_raises) try exceptions.raiseWrap(self) else .{};
+            const try_sfx: []const u8 = if (dyn_raises) "_try" else "";
+            const recv_is_cls = recv_ty.?.is_class_ref or (recv.kind == .identifier and std.mem.eql(u8, recv.data.identifier.name, "cls") and self.cur_is_classmethod);
+            if (recv_is_cls) {
+                try self.w("{s}__zy_cls_call_method_dyn{s}({s}, \"{s}\", .{{", .{ dwr.prefix, try_sfx, try self.sanitizeIdent(class_name), mname });
+                for (c.args, 0..) |a, i| {
+                    if (i > 0) try self.ws(", ");
+                    try self.emitExpr(a, scope);
+                }
+                try self.ws("}, ");
+                if (c.star_args) |sa| try self.emitExpr(sa, scope) else try self.ws("null");
+                try self.ws(", __zy_kwdict(.{");
+                for (c.kwargs, 0..) |kw, i| {
+                    if (i > 0) try self.ws(", ");
+                    try self.w(".{{ @as([]const u8, \"{s}\"), ZyAny.from(", .{kw.name});
+                    try self.emitExpr(kw.value, scope);
+                    try self.ws(") }");
+                }
+                try self.ws("}), ");
+                if (c.star_kwargs) |sk| try self.emitExpr(sk, scope) else try self.ws("null");
+                try self.w("){s}", .{dwr.suffix});
+                return true;
+            }
+            const has_static = self.m.classMethod(class_name, mname) != null;
+            const is_st = has_static and self.m.isStaticMethod(class_name, mname);
+            const is_cl = has_static and self.m.isClassMethod(class_name, mname);
+            const imnode_m = self.m.classMethod(class_name, mname);
+            const imps_m: []const ast.Param = if (imnode_m) |mn| mn.data.function_def.params else &.{};
+            var ivar_m = false;
+            for (imps_m) |p| if (p.is_vararg or p.is_kwarg) {
+                ivar_m = true;
+            };
+            const can_fast = has_static and !is_st and !is_cl and !recv_ty.?.is_polymorphic and
+                !ivar_m and c.kwargs.len == 0 and c.star_args == null and c.star_kwargs == null and
+                node.target != null and !(imps_m.len > 0 and argsmod.needsBind(c, imps_m[1..])) and
+                !std.mem.eql(u8, mname, "__next__");
+            if (can_fast) {
+                const chosen_fast = try self.targetOf(node);
+                const static_raises = exceptions.methodRaises(self, chosen_fast);
+                const swr: exceptions.RaiseWrap = if (static_raises) (if (dyn_raises) try exceptions.raiseWrap(self) else .{ .prefix = "(", .suffix = " catch __zy_unhandled())" }) else .{};
+                const mparams_f: ?[]const mono.ParamBinding = blk_mp: {
+                    if (self.m.methodNamed(chosen_fast)) |mi| break :blk_mp mi.params;
+                    break :blk_mp null;
+                };
+                const id_n = self.tmp_counter;
+                self.tmp_counter += 1;
+                try self.w("(__zdm{d}: {{ const __zdr{d} = ", .{ id_n, id_n });
+                try self.emitReceiverPtr(recv, scope);
+                try self.w("; if (__zy_has_dyn_override({s}, __zdr{d}, \"{s}\")) break :__zdm{d} {s}__zy_obj_call_method_dyn{s}(__zdr{d}, \"{s}\", .{{", .{ try self.sanitizeIdent(class_name), id_n, mname, id_n, dwr.prefix, try_sfx, id_n, mname });
+                for (c.args, 0..) |a, i| {
+                    if (i > 0) try self.ws(", ");
+                    try self.emitExpr(a, scope);
+                }
+                try self.w("}}, null, __zy_kwdict(.{{}}), null){s}; break :__zdm{d} __zy_ret_any({s}{s}(__zdr{d}", .{ dwr.suffix, id_n, swr.prefix, chosen_fast, id_n });
+                for (c.args, 0..) |arg, i| {
+                    try self.ws(", ");
+                    const pty: ?*Type = if (mparams_f) |ps| (if (i + 1 < ps.len) ps[i + 1].ty else null) else null;
+                    try self.emitCoerced(arg, pty, scope);
+                }
+                const saved_tc = self.tail_chosen;
+                self.tail_chosen = chosen_fast;
+                defer self.tail_chosen = saved_tc;
+                try emitMethodTailArgs(self, class_name, mname, c, 1, scope);
+                try self.w("){s}); }})", .{swr.suffix});
+                return true;
+            }
+            // General dynamic path (newly added methods, polymorphic receivers,
+            // `*args`/`**kwargs`, mutated staticmethod/classmethod):
+            try self.w("{s}__zy_obj_call_method_dyn{s}(", .{ dwr.prefix, try_sfx });
+            try self.emitExpr(recv, scope);
+            try self.w(", \"{s}\", .{{", .{mname});
+            for (c.args, 0..) |a, i| {
+                if (i > 0) try self.ws(", ");
+                try self.emitExpr(a, scope);
+            }
+            try self.ws("}, ");
+            if (c.star_args) |sa| try self.emitExpr(sa, scope) else try self.ws("null");
+            try self.ws(", __zy_kwdict(.{");
+            for (c.kwargs, 0..) |kw, i| {
+                if (i > 0) try self.ws(", ");
+                try self.w(".{{ @as([]const u8, \"{s}\"), ZyAny.from(", .{kw.name});
+                try self.emitExpr(kw.value, scope);
+                try self.ws(") }");
+            }
+            try self.ws("}), ");
+            if (c.star_kwargs) |sk| try self.emitExpr(sk, scope) else try self.ws("null");
+            try self.w("){s}", .{dwr.suffix});
             return true;
         }
         // A method the class does not have (nor a field holding something

@@ -415,6 +415,10 @@ const __ZyObjVT = struct {
     /// `setattr(C, ...)`), the same dict as a class made at run time keeps
     /// (rt_rtclass.zig `__zy_class_setattr`).
     ns: ?*?*ZyDict(ZyAny, ZyAny) = null,
+    /// Per-class mutation generation counter incremented on any runtime class
+    /// attribute mutation or deletion (`C.attr = ...`, `del C.attr`, `setattr`,
+    /// `delattr`). Enables a 1-instruction fast-path guard on mutated classes.
+    mut_ver: ?*u64 = null,
     /// A function (a def or lambda as a value, a class's function): found in
     /// a class, it binds to the object it is looked up through.
     function: bool = false,
@@ -847,24 +851,61 @@ fn __zy_dyn_builtin_method(x: ZyAny, name: []const u8, a0: []const ZyAny) __zy_R
         },
         .set => {
             const st = x.asSet();
-            if (eq(name, "add") and a.len == 1) {
-                st.add(a0[0]);
-                return ZyAny.fromNone();
+            if (!st.frozen) {
+                if (eq(name, "add") and a.len == 1) {
+                    st.add(a0[0]);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "discard") and a.len == 1) {
+                    st.discard(a[0]);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "remove") and a.len == 1) {
+                    try st.removeTry(a0[0]);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "clear") and a.len == 0) {
+                    st.clear();
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "pop") and a.len == 0) return try st.popTry();
+                if (eq(name, "update")) {
+                    for (a) |o| st.update(o);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "intersection_update")) {
+                    for (a) |o| st.intersection_update(o);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "difference_update")) {
+                    for (a) |o| st.difference_update(o);
+                    return ZyAny.fromNone();
+                }
+                if (eq(name, "symmetric_difference_update") and a.len == 1) {
+                    st.symmetric_difference_update(a[0]);
+                    return ZyAny.fromNone();
+                }
             }
-            if (eq(name, "discard") and a.len == 1) {
-                st.discard(a[0]);
-                return ZyAny.fromNone();
-            }
-            if (eq(name, "remove") and a.len == 1) {
-                try st.removeTry(a0[0]);
-                return ZyAny.fromNone();
-            }
-            if (eq(name, "clear") and a.len == 0) {
-                st.clear();
-                return ZyAny.fromNone();
-            }
-            if (eq(name, "pop") and a.len == 0) return try st.popTry();
             if (eq(name, "copy") and a.len == 0) return ZyAny.from(st.copy());
+            if (eq(name, "issuperset") and a.len == 1) return ZyAny.from(st.issuperset(a[0]));
+            if (eq(name, "issubset") and a.len == 1) return ZyAny.from(st.issubset(a[0]));
+            if (eq(name, "isdisjoint") and a.len == 1) return ZyAny.from(st.isdisjoint(a[0]));
+            if (eq(name, "union")) {
+                var out = st.copy();
+                for (a) |o| out = out.@"union"(o);
+                return ZyAny.from(out);
+            }
+            if (eq(name, "intersection")) {
+                var out = st.copy();
+                for (a) |o| out = out.intersection(o);
+                return ZyAny.from(out);
+            }
+            if (eq(name, "difference")) {
+                var out = st.copy();
+                for (a) |o| out = out.difference(o);
+                return ZyAny.from(out);
+            }
+            if (eq(name, "symmetric_difference") and a.len == 1) return ZyAny.from(st.symmetric_difference(a[0]));
         },
         else => {},
     }
@@ -1388,6 +1429,7 @@ fn __zy_obj_vt(comptime P0: type) *const __ZyObjVT {
         const Ns = struct {
             const _class = P;
             var v: ?*ZyDict(ZyAny, ZyAny) = null;
+            var mut_ver: u64 = 0;
         };
         const vt = __ZyObjVT{
             .typename = __zy_rt_typename(P),
@@ -1474,6 +1516,7 @@ fn __zy_obj_vt(comptime P0: type) *const __ZyObjVT {
             .mro_vts = if (@hasDecl(P, "__zy_mro_vts")) &P.__zy_mro_vts else &.{},
             .keys = if (@hasDecl(P, "__zy_mro_keys")) &P.__zy_mro_keys else &.{},
             .ns = if (@hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) &Ns.v else null,
+            .mut_ver = if (@hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) &Ns.mut_ver else null,
             .function = @hasDecl(P, "__zy_function") or @hasDecl(P, "__zy_fn_pyname"),
             .binop = if (P == ZyBytes) bytesOp else if (P == __ZyClassObj or P == __ZyUnionType) typeOp else if (@hasDecl(P, "__zy_binop_p") or @hasDecl(P, "__zy_rbinop_p")) userOp else if (@typeInfo(P) == .@"struct" and @hasDecl(P, "__zy_nd")) ndOp else null,
             // Una clase cuyas instancias recibe una extensión de C: sus

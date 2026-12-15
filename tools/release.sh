@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the release packages of Zython:
 #
-#     tools/release.sh 0.1.0
-#     tools/release.sh 0.1.0 --out dist/releases/0.1.0 --site ../WebSite/zython-site-dist
+#     tools/release.sh 0.1.1
+#     tools/release.sh 0.1.1 --out dist/releases/0.1.1 --site ../WebSite/zython-site-dist
 #
 # Cross-compiles `zy` for every platform (one after another: in parallel they
 # exhaust memory), packs `bin/zy` + `stdlib/` + the license files into

@@ -20,7 +20,7 @@ $ zy build hello.py        # a standalone binary, nothing else needed to run it
 $ zy build hello.py --target web
 ```
 
-> **Status: 0.1.0, the first public release.** The syntax will not change
+> **Status: 0.1.1 (early public release).** The syntax will not change
 > (it is Python's); tooling, flags and the standard library still will. See
 > [Coming next](#coming-next) before you rely on it.
 
@@ -66,7 +66,7 @@ Prebuilt archives for every platform, with checksums, are on the
 [releases page](https://zython-lang.org/releases/): Linux and macOS (x86-64 and
 aarch64) and Windows (x86-64).
 
-> **Platform status:** Zython 0.1.0 is developed and tested on **Linux x86-64**.
+> **Platform status:** Zython 0.1.1 is developed and tested on **Linux x86-64**.
 > The **macOS** (Intel and Apple silicon), **Linux aarch64** and **Windows**
 > (x86-64) packages are cross-compiled and have not yet been tested on real
 > macOS or Windows hardware, so platform-specific issues are expected. If you

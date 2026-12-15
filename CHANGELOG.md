@@ -6,6 +6,49 @@ All notable changes to Zython are listed here. The format follows
 versions may change tooling and flags; the language syntax is Python's and does
 not change).
 
+## [0.1.1] — 2026-12-15
+
+Bug-fix release addressing the first community-reported semantic defects in
+dynamic class and method mutation, unified descriptor dispatch, and standard-library
+container edge cases — while preserving the zero-overhead direct-call fast path
+for unmutated classes.
+
+### Fixed
+
+- **Dynamic class and method mutation (`src/desugar/classes.zig`, `src/mono`, `src/codegen`, runtime):**
+  - Removed unsound static method hoisting (`classMethodAssigns`) that rewrote
+    class ASTs at compile time and broke temporal ordering (`a.f()` before vs.
+    after `A.f = ...`).
+  - Added whole-program class mutation & escape analysis (`ClassMutationInfo`)
+    covering direct `C.m = ...`, `del C.m`, `setattr`/`delattr`, and classes
+    escaping through `type(obj)`, `__mro__`, or `__subclasses__()`, plus
+    subclass propagation along the MRO.
+  - Unified runtime method, attribute, and descriptor dispatch (`__ZyClass`)
+    across direct `obj.m()` calls, `getattr(obj, name)()`, `A.m(obj)`,
+    `super().m()`, `hasattr`, `vars(A)`, and `A.__dict__` — eliminating
+    inconsistent dual resolution paths.
+  - Fixed runtime-branched method patching (e.g. `if cond: A.f = ... else: ...`),
+    closure-capturing lambdas and `nonlocal`-stateful functions assigned to
+    classes at runtime, and adding brand-new methods to a class after
+    instantiation.
+  - Fixed dynamic `@staticmethod`, `@classmethod`, `property` (including
+    getter/setter/deleter and augmented assignment like `a.val += 5`), custom
+    data descriptors (`__get__`/`__set__`/`__delete__` overriding instance
+    `__dict__`), instance-level shadowing without spurious `self` binding,
+    callable objects without `__get__`, and dynamically patched/deleted dunders
+    (`__str__`, `__repr__`, `__len__`, `__add__`, `__call__`, `__getitem__`,
+    `__getattr__`).
+  - **Zero-overhead unmutated fast path:** classes that are never mutated and
+    never escape through dynamic class handles continue to compile to direct
+    static calls with no runtime dictionary lookup.
+- **Dynamic `set` / `frozenset` method parity on `ZyAny`:** implemented
+  `union`, `intersection`, `difference`, `symmetric_difference`, `issubset`,
+  `issuperset`, `isdisjoint`, `copy`, and mutating set methods on dynamically
+  typed sets, raising a catchable `AttributeError` when mutating a `frozenset`.
+- **Enum & custom `__hash__` fixes:** guarded compiler-internal descriptor
+  slots (`zy__d_*`) from leaking into `Enum` member discovery, and fixed a
+  double-hashing bug in runtime `__hash__` dispatch.
+
 ## [0.1.0] — 2026-12-15
 
 The first public release.
@@ -256,4 +299,5 @@ resolved at compile time; mixed `int`/`float` list literals store floats; no
 reference counting; `set` iteration is insertion-ordered; `globals()` is a
 snapshot.
 
+[0.1.1]: https://github.com/zython-lang/zython/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/zython-lang/zython/releases/tag/v0.1.0

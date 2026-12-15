@@ -1,7 +1,7 @@
 # Zython language specification
 
 This document specifies the language Zython compiles and how it relates to
-Python. It describes release 0.1.0. Each statement here was checked against the
+Python. It describes release 0.1.1. Each statement here was checked against the
 compiler and its test suites; where a behaviour is covered in more detail by
 another page, this one links to it instead of repeating it.
 

@@ -20,7 +20,7 @@ const Io = std.Io;
 const Dir = std.Io.Dir;
 const Writer = std.Io.Writer;
 
-pub const VERSION = "0.1.0";
+pub const VERSION = "0.1.1";
 
 /// Whether compiler diagnostics get ANSI color (matches CPython 3.14 and
 /// runtime tracebacks): PYTHON_COLORS (0/1) first, then NO_COLOR, FORCE_COLOR,

@@ -853,7 +853,20 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                 return walkExpr(self, node, scope);
             }
             if (classes.classMethodFrom(self, ot.class_name, sc.args[0].data.string_literal.value, mname)) |found| {
-                return try classes.specializeSuperMethod(self, ot.class_name, found.owner, found.node, try methodArgTypesSuper(self, found.node, c, arg_types, scope), node.line, node.col);
+                const ret = try classes.specializeSuperMethod(self, ot.class_name, found.owner, found.node, try methodArgTypesSuper(self, found.node, c, arg_types, scope), node.line, node.col);
+                if (self.isClassAttrMutated(sc.args[0].data.string_literal.value, mname) or self.isClassAttrMutated(ot.class_name, mname)) {
+                    try self.bound_names.put(self.arena, mname, {});
+                    return self.store.mkDynamic();
+                }
+                return ret;
+            }
+            if (self.isClassAttrMutated(sc.args[0].data.string_literal.value, mname) or self.isClassAttrMutated(ot.class_name, mname)) {
+                for (c.args) |a| _ = try walkExpr(self, a, scope);
+                for (c.kwargs) |kw| _ = try walkExpr(self, kw.value, scope);
+                if (c.star_args) |sa| _ = try walkExpr(self, sa, scope);
+                if (c.star_kwargs) |sk| _ = try walkExpr(self, sk, scope);
+                try self.bound_names.put(self.arena, mname, {});
+                return self.store.mkDynamic();
             }
             return self.store.mkUnknown();
         }
@@ -872,7 +885,19 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
             const ret = try classes.specializeSuperMethod(self, inst_class, found.owner, found.node, arg_types, node.line, node.col);
             if (self.methodNamed(try classes.superSpecName(self, inst_class, found.owner, found.node.data.function_def.name))) |mi|
                 try argsIntoParams(self, c, found.node, if (mi.is_static) 0 else 1, mi.params);
+            if (self.isClassAttrMutated(inst_class, mname) or self.isClassAttrMutated(found.owner, mname)) {
+                try self.bound_names.put(self.arena, mname, {});
+                return self.store.mkDynamic();
+            }
             return ret;
+        }
+        if (self.isClassAttrMutated(inst_class, mname)) {
+            for (c.args) |a| _ = try walkExpr(self, a, scope);
+            for (c.kwargs) |kw| _ = try walkExpr(self, kw.value, scope);
+            if (c.star_args) |sa| _ = try walkExpr(self, sa, scope);
+            if (c.star_kwargs) |sk| _ = try walkExpr(self, sk, scope);
+            try self.bound_names.put(self.arena, mname, {});
+            return self.store.mkDynamic();
         }
         return self.store.mkUnknown();
     }
@@ -1384,7 +1409,23 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                 defer self.pending_method_call = saved_mc;
                 node.target = try classes.specializeOnReceiver(self, recv_ty.class_name, m, recv_ty, full, node.line, node.col);
                 if (self.methodNamed(node.target.?)) |mi| try argsIntoParams(self, c, m, if (mi.is_static) 0 else 1, mi.params);
+                if (self.isMethodMutated(recv_ty.class_name, mname, recv_ty.is_class_ref, recv_ty.is_polymorphic)) {
+                    try self.bound_names.put(self.arena, mname, {});
+                    return self.store.mkDynamic();
+                }
                 return try methodCallRet(self, recv_ty, mname, node.target.?) orelse self.store.mkUnknown();
+            }
+            // Dynamically added method (`C.new_m = fn` / `setattr(C, name, fn)`):
+            // not statically declared on `C`, resolved via `C`'s runtime namespace.
+            if (self.classes.contains(recv_ty.class_name) and
+                self.isMethodMutated(recv_ty.class_name, mname, recv_ty.is_class_ref, recv_ty.is_polymorphic))
+            {
+                for (c.args) |a| _ = try walkExpr(self, a, scope);
+                for (c.kwargs) |kw| _ = try walkExpr(self, kw.value, scope);
+                if (c.star_args) |sa| _ = try walkExpr(self, sa, scope);
+                if (c.star_kwargs) |sk| _ = try walkExpr(self, sk, scope);
+                try dynDunderShape(self, "__call__", callShape(c), node.line, node.col);
+                return self.store.mkDynamic();
             }
             // A method only some classes of the hierarchy have, on a value of
             // any of them (`shapes[2].is_convex()`): the dispatcher, which
@@ -1569,6 +1610,10 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                 // `type`'s own: the classes built on it, when it runs
                 // (one made then is among them: `type(name, (C,), ns)`).
                 if (std.mem.eql(u8, mname, "__subclasses__") and c.args.len == 0) {
+                    for (self.class_order.items) |sub| if (!self.inactive_classes.contains(sub) and self.isSubclassOf(sub, recv_ty.class_name)) {
+                        try self.class_values.put(self.arena, sub, {});
+                        try self.noteClassValSite(sub);
+                    };
                     const callee = try self.arena.create(Node);
                     callee.* = .{ .kind = .identifier, .line = node.line, .col = node.col, .file = node.file, .data = .{ .identifier = .{ .name = "__zy_sys___zy_subclasses" } } };
                     const sargs = try self.arena.alloc(*Node, 1);
@@ -2599,6 +2644,9 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
             if (ot.kind == .dynamic and std.mem.eql(u8, name, "setattr")) try dynDunder(self, "__setattr__", 2, node.line, node.col);
             // On a nested def, lambda, or closure union: made with its dict.
             try self.markClosureFattr(ot);
+            // Any function/lambda/closure/descriptor/callable object passed to `setattr` escapes dynamically.
+            try @import("function_values.zig").markFnBoxedNode(self, c.args[2]);
+            try self.exposeDynamicValueClass(arg_types[2], node.line, node.col);
             // On a class of the program: into the variable it declares under
             // that name, which holds the value too; else into its namespace
             // (`class_ns_names`; `class_setattr_vars`). A name known only
@@ -2607,6 +2655,9 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
             if (ot.kind == .instance and ot.is_class_ref and self.classes.contains(ot.class_name)) {
                 if (c.args[1].kind == .string_literal) {
                     try setattrClassName(self, ot.class_name, c.args[1].data.string_literal.value, arg_types[2]);
+                    if (self.isDataDescrValue(c.args[2], arg_types[2], true) or classes.isProperty(self, ot.class_name, c.args[1].data.string_literal.value)) {
+                        try self.noteDataDescrMutated(ot.class_name, c.args[1].data.string_literal.value);
+                    }
                 } else {
                     // (Where it stores is what the texts the name can be
                     // say: `classSetattrsByName`.)
@@ -2617,6 +2668,12 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                             break;
                         }
                     } else try self.class_setattrs.append(self.arena, entry);
+                    if (self.isDataDescrValue(c.args[2], arg_types[2], true)) {
+                        try self.noteDataDescrMutated(ot.class_name, null);
+                    }
+                    // Also eagerly note dynamic class mutation if str_sets hasn't
+                    // narrowed it yet (resolved precisely in `classSetattrsByName`).
+                    try self.noteEffectEscape();
                 }
             }
             if (ot.kind == .instance and !ot.is_class_ref) {
@@ -2628,6 +2685,14 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                     if (self.class_fields.get(ot.class_name)) |fm| if (fm.get(l) == null and arg_types[2].kind != .unknown) try fm.put(l, arg_types[2]);
                 };
                 try @import("stmt_assign.zig").storeIntoFields(self, ot.class_name, lit, arg_types[2]);
+                // Track instance-level shadowing of methods (`setattr(a, name, fn)`).
+                if (self.classes.contains(ot.class_name)) {
+                    if (lit) |l| {
+                        if (classes.classMethod(self, ot.class_name, l) != null and !classes.isProperty(self, ot.class_name, l)) try self.noteInstAttrMutated(ot.class_name, l);
+                    } else if (std.mem.eql(u8, name, "setattr")) {
+                        try self.noteInstAttrMutated(ot.class_name, null);
+                    }
+                }
                 // A property of its class by that name (a descriptor's,
                 // desugar `descriptors`): its setter takes it (not the
                 // store into the object's own dict, `__zy_dictsetattr`).
@@ -2635,12 +2700,44 @@ pub fn walkCallExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoError!
                 // The object's own value for a class variable's name, too.
                 const key = if (lit) |l| try std.fmt.allocPrint(self.arena, "{s}.{s}", .{ ot.class_name, l }) else ot.class_name;
                 try self.own_class_vars.put(self.arena, key, {});
-            } else if (ot.kind == .dynamic) try self.own_class_vars.put(self.arena, "*", {});
+            } else if (ot.kind == .dynamic) {
+                try self.own_class_vars.put(self.arena, "*", {});
+                const lit: ?[]const u8 = if (c.args[1].kind == .string_literal) c.args[1].data.string_literal.value else null;
+                // Only `setattr(dyn_target, ...)` can target a class; `object.__setattr__`
+                // (`__zy_rawsetattr`) and `obj.__dict__[k] = v` (`__zy_dictsetattr`) only
+                // write to instances and must never poison class mutation tracking.
+                if (std.mem.eql(u8, name, "setattr")) {
+                    const vt2 = arg_types[2];
+                    const may_be_callable_or_descr = vt2.kind == .closure or vt2.kind == .closure_union or vt2.kind == .func or vt2.kind == .dynamic or self.isDataDescrValue(c.args[2], vt2, false);
+                    if (lit != null or may_be_callable_or_descr) {
+                        try self.noteClassAttrMutated(null, lit);
+                        try self.noteInstAttrMutated(null, lit);
+                    }
+                    if (self.isDataDescrValue(c.args[2], vt2, false)) {
+                        try self.noteDataDescrMutated(null, lit);
+                    }
+                }
+            }
         }
-        // `delattr(o, name)`: a property's deleter by that name.
-        if (std.mem.eql(u8, name, "delattr") and c.args.len == 2 and arg_types.len >= 1 and arg_types[0].kind == .instance and !arg_types[0].is_class_ref) {
+        // `delattr(o, name)`: a property's deleter by that name, or dynamic
+        // class/instance attribute deletion.
+        if (std.mem.eql(u8, name, "delattr") and c.args.len == 2 and arg_types.len >= 1) {
+            const ot = arg_types[0];
             const lit: ?[]const u8 = if (c.args[1].kind == .string_literal) c.args[1].data.string_literal.value else null;
-            try propAccessorsByName(self, arg_types[0], lit, false, node.line, node.col);
+            if (ot.kind == .instance and !ot.is_class_ref) {
+                try propAccessorsByName(self, ot, lit, false, node.line, node.col);
+                if (self.classes.contains(ot.class_name)) {
+                    if (lit) |l| {
+                        if (classes.classMethod(self, ot.class_name, l) != null and !classes.isProperty(self, ot.class_name, l)) try self.noteInstAttrMutated(ot.class_name, l);
+                    } else try self.noteInstAttrMutated(ot.class_name, null);
+                }
+            } else if (ot.kind == .instance and ot.is_class_ref and self.classes.contains(ot.class_name)) {
+                try self.noteClassAttrMutated(ot.class_name, lit);
+                try self.noteDataDescrMutated(ot.class_name, lit);
+            } else if (ot.kind == .dynamic) {
+                try self.noteClassAttrMutated(null, lit);
+                try self.noteInstAttrMutated(null, lit);
+            }
         }
         // `getattr(o, name)`: a field of `o` comes out as a dynamic value
         // (any, with a name known only when it runs).
@@ -2985,7 +3082,12 @@ fn setattrClassName(self: *Monomorphizer, class: []const u8, l: []const u8, vt: 
     if (own) {
         try self.class_setattr_vars.put(self.arena, class, {});
         try @import("stmt_assign.zig").storeIntoClassVars(self, class, l, vt);
-    } else try self.class_ns_names.put(self.arena, l, {});
+        if (vt.kind == .closure or vt.kind == .closure_union or vt.kind == .func or vt.kind == .dynamic) {
+            try self.noteClassAttrMutated(class, l);
+        }
+    } else {
+        try self.noteClassAttrMutated(class, l);
+    }
 }
 
 /// Where each `setattr(C, name, v)` with a computed name stores, once the
@@ -3001,6 +3103,7 @@ pub fn classSetattrsByName(self: *Monomorphizer, bn: *const @import("../str_sets
         } else {
             try self.class_setattr_any.put(self.arena, e.class, {});
             try self.class_setattr_vars.put(self.arena, e.class, {});
+            try self.noteClassAttrMutated(e.class, null);
         }
     }
 }
@@ -3219,7 +3322,15 @@ fn callValue(self: *Monomorphizer, node: *Node, ct: *Type, arg_types: []*Type, s
             self.pending_method_call = c;
             defer self.pending_method_call = saved_mc;
             node.target = try classes.specializeMethodNamed(self, ct.class_name, m, ct, margs, node.line, node.col);
+            if (self.isClassAttrMutated(ct.class_name, "__call__")) return try self.store.mkDynamic();
             return methodRetNamed(self, node.target.?) orelse try self.store.mkUnknown();
+        }
+        if (self.classes.contains(ct.class_name) and self.isClassAttrMutated(ct.class_name, "__call__")) {
+            for (c.args) |a| _ = try walkExpr(self, a, scope);
+            for (c.kwargs) |kw| _ = try walkExpr(self, kw.value, scope);
+            if (c.star_args) |sa| _ = try walkExpr(self, sa, scope);
+            if (c.star_kwargs) |sk| _ = try walkExpr(self, sk, scope);
+            return try self.store.mkDynamic();
         }
         if (!ct.is_polymorphic and self.classes.contains(ct.class_name)) {
             for (c.args) |a| _ = try walkExpr(self, a, scope);

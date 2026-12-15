@@ -52,7 +52,7 @@ const upgrade_usage =
     \\
     \\Options:
     \\  --check           Only check whether a newer version is available.
-    \\  --version <ver>   Install a specific version (e.g. 0.1.0).
+    \\  --version <ver>   Install a specific version (e.g. 0.1.1).
     \\  --force           Reinstall even if already on that version.
     \\  -h, --help        Show this help.
     \\
@@ -213,7 +213,7 @@ pub fn run(a: std.mem.Allocator, io: Io, env: *const std.process.Environ.Map, ar
             force = true;
         } else if (std.mem.eql(u8, arg, "--version")) {
             if (i + 1 >= args.len) {
-                try err.writeAll("error: --version requires a version number (e.g. 0.1.0)\n");
+                try err.writeAll("error: --version requires a version number (e.g. 0.1.1)\n");
                 return 2;
             }
             i += 1;

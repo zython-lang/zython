@@ -559,7 +559,7 @@ const sys_members = [_]Member{
     // Los nombres de Python: "linux", "darwin", "win32".
     c("platform", "__zy_sys_platform", .str, "switch (@import(\"builtin\").os.tag) { .macos => \"darwin\", .windows => \"win32\", .wasi => \"wasi\", .freestanding, .emscripten => \"emscripten\", else => @tagName(@import(\"builtin\").os.tag) }"),
     c("byteorder", "__zy_sys_byteorder", .str, "if (@import(\"builtin\").cpu.arch.endian() == .little) \"little\" else \"big\""),
-    c("version", "__zy_sys_version", .str, "\"3.14.7 (Zython 0.1.0)\""),
+    c("version", "__zy_sys_version", .str, "\"3.14.7 (Zython 0.1.1)\""),
     // `sys.version_info` lo escribe desugar como la tupla (o sus campos).
     .{ .name = "version_info", .symbol = "__zy_sys_version_info", .ret = .none, .attr = true },
     .{ .name = "path", .symbol = "__zy_sys_path", .ret = .str_list, .attr = true },

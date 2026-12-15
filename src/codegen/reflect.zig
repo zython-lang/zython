@@ -102,7 +102,9 @@ pub fn tryEmit(self: *Codegen, name: []const u8, c: ast.Call, scope: *Scope) Cod
             const of_type = t.is_class_ref and for ([_][]const u8{ "__annotations__", "__mro__", "__bases__", "__base__", "__name__", "__qualname__", "__dict__", "__module__", "__doc__" }) |tn| {
                 if (std.mem.eql(u8, tn, an)) break true;
             } else false;
-            if (of_type or self.m.classMethod(t.class_name, an) != null or classHasAttr(self, t.class_name, an)) {
+            if ((of_type or self.m.classMethod(t.class_name, an) != null or classHasAttr(self, t.class_name, an)) and
+                !self.m.isMethodMutated(t.class_name, an, t.is_class_ref, t.is_polymorphic))
+            {
                 try self.ws("(__zy_hasattr(");
                 try self.emitExpr(c.args[0], scope);
                 try self.ws(", \"\") or true)");

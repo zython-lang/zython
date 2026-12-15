@@ -196,6 +196,70 @@ const closeOptionalWrite = @import("assign.zig").closeOptionalWrite;
 /// `.aug_assign` in `emitStmtImpl`.
 pub fn emitAugAssignStmt(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
     const a = node.data.aug_assign;
+    // `o.a op= v` when `C.a` may have a dynamically installed data descriptor
+    // (`property`, `__set__`): read through `__zy_obj_class_getattr`, combine
+    // with Python in-place semantics, and store through `__zy_obj_setattr_dyn`
+    // (which invokes `__set__` if present, else writes the struct field/xattr).
+    if (a.target_node) |tn| if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |rty0| {
+        const rty = if (rty0.kind == .optional and rty0.elem != null) rty0.elem.? else rty0;
+        const in_sa = self.cur_method_name != null and std.mem.eql(u8, self.cur_method_name.?, "__setattr__");
+        if (rty.kind == .instance and !rty.is_class_ref and self.m.classes.contains(rty.class_name) and
+            !in_sa and !self.classDefinesDunder(rty.class_name, "__setattr__") and
+            self.m.isDataDescrMutated(rty.class_name, tn.data.member.name))
+        {
+            if (augOpChar(a.op)) |oc| {
+                const name = tn.data.member.name;
+                const n = self.tmp_counter;
+                self.tmp_counter += 1;
+                const raising = self.cur_can_raise or self.cur_try_label != null;
+                try self.writeIndent();
+                try self.w("{{ const __md{d} = ", .{n});
+                try self.emitObjTarget(tn.data.member.target, name, node.line, scope);
+                if (raising) {
+                    const rw = try exceptions.raiseWrap(self);
+                    try self.w("; const __mv{d} = {s}ZyAny.iarithTry(ZyAny.from({s}__zy_obj_class_getattr_try(__md{d}, \"{s}\"){s}), ZyAny.from(", .{ n, rw.prefix, rw.prefix, n, name, rw.suffix });
+                    try self.emitExpr(a.value, scope);
+                    try self.w("), '{c}'){s}; {s}__zy_obj_setattr_dyn_try(__md{d}, \"{s}\", __mv{d}){s}; }}\n", .{ oc, rw.suffix, rw.prefix, n, name, n, rw.suffix });
+                } else {
+                    try self.w("; const __mv{d} = ZyAny.iarith(ZyAny.from(__zy_obj_class_getattr(__md{d}, \"{s}\")), ZyAny.from(", .{ n, n, name });
+                    try self.emitExpr(a.value, scope);
+                    try self.w("), '{c}'); __zy_obj_setattr_dyn(__md{d}, \"{s}\", __mv{d}); }}\n", .{ oc, n, name, n });
+                }
+                return;
+            }
+        }
+    };
+    // `C.a op= v` when `C.a` is read/stored dynamically via the class
+    // namespace (`__zy_class_getattr` / `__zy_class_setattr`).
+    if (a.target_node) |tn| if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |tt| if (tt.kind == .instance and tt.is_class_ref and
+        self.m.classes.contains(tt.class_name) and
+        (self.classAttrAtRuntime(tn.data.member.target, tn.data.member.name) or
+            self.m.isClassAttrMutated(tt.class_name, tn.data.member.name) or
+            self.m.classMethod(tt.class_name, tn.data.member.name) != null or
+            (!(if (self.m.class_vars.get(tt.class_name)) |cvm| cvm.contains(tn.data.member.name) else false) and
+                self.classNsName(tt.class_name, tn.data.member.name))))
+    {
+        if (augOpChar(a.op)) |oc| {
+            const name = tn.data.member.name;
+            const n = self.tmp_counter;
+            self.tmp_counter += 1;
+            const raising = self.cur_can_raise or self.cur_try_label != null;
+            try self.writeIndent();
+            try self.w("{{ const __co{d} = __zy_class_obj(", .{n});
+            try self.emitExpr(tn.data.member.target, scope);
+            if (raising) {
+                const rw = try exceptions.raiseWrap(self);
+                try self.w("); const __cv{d} = {s}ZyAny.iarithTry(ZyAny.from({s}__zy_class_getattr_try(__co{d}, \"{s}\"){s}), ZyAny.from(", .{ n, rw.prefix, rw.prefix, n, name, rw.suffix });
+                try self.emitExpr(a.value, scope);
+                try self.w("), '{c}'){s}; _ = __zy_class_setattr(__co{d}, \"{s}\", __cv{d}); }}\n", .{ oc, rw.suffix, n, name, n });
+            } else {
+                try self.w("); const __cv{d} = ZyAny.iarith(ZyAny.from(__zy_class_getattr(__co{d}, \"{s}\")), ZyAny.from(", .{ n, n, name });
+                try self.emitExpr(a.value, scope);
+                try self.w("), '{c}'); _ = __zy_class_setattr(__co{d}, \"{s}\", __cv{d}); }}\n", .{ oc, n, name, n });
+            }
+            return;
+        }
+    };
     // `o.a op= v` with `a` an attribute of the object's own (`__ZyXattr`,
     // one its class does not declare: `cls._inst.hits += 1`): `o` taken
     // once, its `a` read, the in-place operator, and `a` set, as Python.
@@ -669,14 +733,19 @@ pub fn emitAugAssignStmt(self: *Codegen, node: *Node, scope: *Scope) CodegenErro
     }
     // Into a variable declared dynamic: the result boxed.
     const box = decl_dyn and (if (self.typeOf(node)) |nt| nt.kind != .dynamic else false);
-    // `self.buf += data` with `data` dynamic: the result is dynamic too,
-    // converted back to what the field holds.
+    // `self.buf += data` with `data` dynamic (or when the read of the member
+    // widened to dynamic): the result is dynamic too, converted back to what
+    // the field holds.
     const field_conv = !box and a.target_node != null and a.target_node.?.kind == .member and
-        (if (self.typeOf(a.value)) |vt| vt.kind == .dynamic else false);
+        ((if (self.typeOf(a.value)) |vt| vt.kind == .dynamic else false) or
+            (if (self.typeOf(&lhs)) |lt| lt.kind == .dynamic else false) or
+            (if (self.typeOf(node)) |nt| nt.kind == .dynamic else false));
     if (box) try self.ws("ZyAny.from(");
     if (field_conv) {
         try self.ws("__zy_conv_as(@TypeOf(");
+        self.store_target = true;
         try self.emitExpr(a.target_node.?, scope);
+        self.store_target = false;
         try self.ws("), ");
     }
     // Into a variable of a machine type (`k: i64`): stored as that type.

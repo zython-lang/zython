@@ -153,7 +153,7 @@ const Server = struct {
         const params = msg.object.get("params") orelse json.Value{ .null = {} };
         if (std.mem.eql(u8, method, "initialize")) {
             try s.reply(id.?,
-                \\{"capabilities":{"textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"hoverProvider":true,"definitionProvider":true,"completionProvider":{"triggerCharacters":["."]},"documentSymbolProvider":true,"documentFormattingProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"zy","version":"0.1.0"}}
+                \\{"capabilities":{"textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"hoverProvider":true,"definitionProvider":true,"completionProvider":{"triggerCharacters":["."]},"documentSymbolProvider":true,"documentFormattingProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"zy","version":"0.1.1"}}
             );
         } else if (std.mem.eql(u8, method, "shutdown")) {
             try s.reply(id.?, "null");

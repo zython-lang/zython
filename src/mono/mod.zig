@@ -383,6 +383,22 @@ pub const Monomorphizer = struct {
     /// the texts the name can be say decides where they store, once the code
     /// that runs is known (`expr_calls.classSetattrsByName`).
     class_setattrs: std.ArrayList(ClassSetattr) = .empty,
+    /// Whole-program set of dynamically mutated class attributes: keys are
+    /// `"{Class}.{attr}"`, `"{Class}.*"`, `"*.{attr}"`, or `"*.*"`.
+    mutated_class_attrs: std.StringHashMapUnmanaged(void) = .empty,
+    /// Subset of `mutated_class_attrs` where a data descriptor (`property`,
+    /// `__set__`, `__delete__`, or dynamic value on a specific class) may have
+    /// been installed or deleted. Per Python's data model, ONLY a data
+    /// descriptor can override a known instance `__dict__` field (`self.x`).
+    mutated_data_descriptors: std.StringHashMapUnmanaged(void) = .empty,
+    /// Whole-program set of dynamically shadowed/mutated instance method or
+    /// descriptor attributes: keys are `"{Class}.{attr}"`, `"{Class}.*"`,
+    /// `"*.{attr}"`, or `"*.*"`.
+    mutated_inst_attrs: std.StringHashMapUnmanaged(void) = .empty,
+    /// Classes that have any dynamic class or instance attribute mutation (or
+    /// `"*"` for global wildcard). Disqualifies value-class pass-by-value
+    /// optimization so `self` identity and mutations remain exact.
+    mutated_classes: std.StringHashMapUnmanaged(void) = .empty,
     /// What `narrowNoneAfterIf` changed (`if x is None: return` inside a
     /// block): undone when that block ends (`undoNarrows`), since the code
     /// after it is also reached by the paths that did not go through it.
@@ -1101,6 +1117,14 @@ pub const Monomorphizer = struct {
     /// type `t` can be of any subclass of it, whose class is the value then:
     /// each of them too.
     pub fn noteClassValue(self: *Monomorphizer, t: *Type) MonoError!void {
+        if (t.kind == .dynamic) {
+            var bit = self.boxed_classes.keyIterator();
+            while (bit.next()) |cn| if (self.classes.contains(cn.*) and !self.inactive_classes.contains(cn.*)) {
+                try self.class_values.put(self.arena, cn.*, {});
+                try self.noteClassValSite(cn.*);
+            };
+            return;
+        }
         if (t.kind != .instance or t.is_class_ref or !self.classes.contains(t.class_name)) return;
         var it = self.classes.keyIterator();
         while (it.next()) |cn| if (!self.inactive_classes.contains(cn.*) and self.isSubclassOf(cn.*, t.class_name)) {
@@ -2178,6 +2202,261 @@ pub const Monomorphizer = struct {
         }
     }
 
+    pub fn noteClassAttrMutated(self: *Monomorphizer, class_name: ?[]const u8, attr: ?[]const u8) MonoError!void {
+        const key = if (class_name) |cn|
+            if (attr) |an| try std.fmt.allocPrint(self.arena, "{s}.{s}", .{ cn, an }) else try std.fmt.allocPrint(self.arena, "{s}.*", .{cn})
+        else if (attr) |an|
+            try std.fmt.allocPrint(self.arena, "*.{s}", .{an})
+        else
+            "*.*";
+        try self.mutated_class_attrs.put(self.arena, key, {});
+        try self.mutated_classes.put(self.arena, class_name orelse "*", {});
+        if (class_name) |cn| {
+            try self.boxed_classes.put(self.arena, cn, {});
+            for (self.class_order.items) |sub| {
+                if (self.isSubclassOf(sub, cn)) try self.boxed_classes.put(self.arena, sub, {});
+            }
+            if (attr) |an| {
+                try self.class_ns_names.put(self.arena, an, {});
+                try self.bound_names.put(self.arena, an, {});
+            } else {
+                try self.class_setattr_any.put(self.arena, cn, {});
+                for (self.class_order.items) |sub| {
+                    if (!self.isSubclassOf(sub, cn)) continue;
+                    if (self.classes.get(sub)) |cnode| {
+                        for (cnode.data.class_def.methods) |m| {
+                            if (m.kind == .function_def) try self.bound_names.put(self.arena, m.data.function_def.name, {});
+                        }
+                    }
+                }
+            }
+        } else {
+            if (attr) |an| {
+                try self.class_ns_names.put(self.arena, an, {});
+                try self.bound_names.put(self.arena, an, {});
+            }
+        }
+        try self.noteEffectEscape();
+    }
+
+    pub fn noteInstAttrMutated(self: *Monomorphizer, class_name: ?[]const u8, attr: ?[]const u8) MonoError!void {
+        const key = if (class_name) |cn|
+            if (attr) |an| try std.fmt.allocPrint(self.arena, "{s}.{s}", .{ cn, an }) else try std.fmt.allocPrint(self.arena, "{s}.*", .{cn})
+        else if (attr) |an|
+            try std.fmt.allocPrint(self.arena, "*.{s}", .{an})
+        else
+            "*.*";
+        try self.mutated_inst_attrs.put(self.arena, key, {});
+        try self.mutated_classes.put(self.arena, class_name orelse "*", {});
+        if (class_name) |cn| {
+            try self.boxed_classes.put(self.arena, cn, {});
+            for (self.class_order.items) |sub| {
+                if (self.isSubclassOf(sub, cn)) try self.boxed_classes.put(self.arena, sub, {});
+            }
+            if (attr) |an| {
+                try self.bound_names.put(self.arena, an, {});
+            } else {
+                for (self.class_order.items) |sub| {
+                    if (!self.isSubclassOf(sub, cn)) continue;
+                    if (self.classes.get(sub)) |cnode| {
+                        for (cnode.data.class_def.methods) |m| {
+                            if (m.kind == .function_def) try self.bound_names.put(self.arena, m.data.function_def.name, {});
+                        }
+                    }
+                }
+            }
+        } else {
+            if (attr) |an| try self.bound_names.put(self.arena, an, {});
+        }
+        try self.noteEffectEscape();
+    }
+
+    /// Whether class `class_name` (or any ancestor in its MRO) can reach a
+    /// dynamic `setattr(cls, ...)` / `delattr(cls, ...)` target at runtime.
+    /// Classes that never escape into a first-class class value (`class_values`)
+    /// or `globals()`/`eval()` cannot be reached by a wildcard class mutation,
+    /// keeping unrelated stdlib & user classes at full native static speed.
+    pub fn classEscaped(self: *Monomorphizer, class_name: []const u8) bool {
+        if (self.globals_dynamic_read) return true;
+        for (self.mro(class_name)) |anc| {
+            if (self.class_values.contains(anc)) return true;
+        }
+        return false;
+    }
+
+    /// Whether an instance of `class_name` can reach a dynamic
+    /// `setattr(obj, ...)` / `delattr(obj, ...)` target at runtime.
+    pub fn instEscaped(self: *Monomorphizer, class_name: []const u8) bool {
+        if (self.globals_dynamic_read) return true;
+        return self.boxed_classes.contains(class_name);
+    }
+
+    /// Propagate wildcard (`*.*` / `*.attr`) mutations to all classes/instances
+    /// that actually escape dynamically (`classEscaped` / `instEscaped`), so
+    /// their methods/namespaces get runtime dispatch tables without bloating
+    /// unescaped stdlib classes.
+    pub fn syncWildcardMutations(self: *Monomorphizer) MonoError!void {
+        const cls_wild_any = self.mutated_class_attrs.contains("*.*");
+        const cls_has_wild = cls_wild_any or blk: {
+            var it = self.mutated_class_attrs.keyIterator();
+            while (it.next()) |k| if (std.mem.startsWith(u8, k.*, "*.")) break :blk true;
+            break :blk false;
+        };
+        if (cls_has_wild) {
+            for (self.class_order.items) |cn| {
+                if (self.inactive_classes.contains(cn) or !self.classEscaped(cn)) continue;
+                try self.boxed_classes.put(self.arena, cn, {});
+                if (cls_wild_any) {
+                    try self.class_setattr_any.put(self.arena, cn, {});
+                    if (self.classes.get(cn)) |cnode| {
+                        for (cnode.data.class_def.methods) |m| {
+                            if (m.kind == .function_def) try self.bound_names.put(self.arena, m.data.function_def.name, {});
+                        }
+                    }
+                }
+            }
+        }
+        if (self.mutated_inst_attrs.contains("*.*")) {
+            for (self.class_order.items) |cn| {
+                if (self.inactive_classes.contains(cn) or !self.instEscaped(cn)) continue;
+                if (self.classes.get(cn)) |cnode| {
+                    for (cnode.data.class_def.methods) |m| {
+                        if (m.kind == .function_def) try self.bound_names.put(self.arena, m.data.function_def.name, {});
+                    }
+                }
+            }
+        }
+    }
+
+    fn keyInSet(set: *const std.StringHashMapUnmanaged(void), a: []const u8, b: []const u8) bool {
+        var buf: [512]u8 = undefined;
+        if (a.len + 1 + b.len <= buf.len) {
+            @memcpy(buf[0..a.len], a);
+            buf[a.len] = '.';
+            @memcpy(buf[a.len + 1 .. a.len + 1 + b.len], b);
+            return set.contains(buf[0 .. a.len + 1 + b.len]);
+        }
+        return false;
+    }
+
+    pub fn noteDataDescrMutated(self: *Monomorphizer, class_name: ?[]const u8, attr: ?[]const u8) MonoError!void {
+        const key = if (class_name) |cn|
+            if (attr) |an| try std.fmt.allocPrint(self.arena, "{s}.{s}", .{ cn, an }) else try std.fmt.allocPrint(self.arena, "{s}.*", .{cn})
+        else if (attr) |an|
+            try std.fmt.allocPrint(self.arena, "*.{s}", .{an})
+        else
+            "*.*";
+        try self.mutated_data_descriptors.put(self.arena, key, {});
+        try self.mutated_classes.put(self.arena, class_name orelse "*", {});
+    }
+
+    pub fn isDataDescrValue(self: *Monomorphizer, val_node: *const Node, vt: *Type, known_class: bool) bool {
+        if (val_node.kind == .call and val_node.data.call.callee.kind == .identifier) {
+            const cn = val_node.data.call.callee.data.identifier.name;
+            if (std.mem.eql(u8, cn, "__zy_sys___zy_property") or std.mem.eql(u8, cn, "property")) return true;
+        }
+        if (vt.kind == .instance and !vt.is_class_ref and self.classes.contains(vt.class_name)) {
+            if (classes.classMethod(self, vt.class_name, "__set__") != null or
+                classes.classMethod(self, vt.class_name, "__delete__") != null) return true;
+        }
+        if (known_class and vt.kind == .dynamic) return true;
+        return false;
+    }
+
+    fn isCompilerInternalAttr(attr: []const u8) bool {
+        return std.mem.startsWith(u8, attr, "zy__d_") or
+            std.mem.startsWith(u8, attr, "__zy_meta_") or
+            std.mem.startsWith(u8, attr, "__zy_orig_") or
+            std.mem.eql(u8, attr, "zy__new");
+    }
+
+    pub fn isDataDescrMutated(self: *Monomorphizer, class_name: []const u8, attr: []const u8) bool {
+        if (isCompilerInternalAttr(attr)) return false;
+        if (self.mutated_data_descriptors.count() == 0) return false;
+        if ((self.mutated_data_descriptors.contains("*.*") or keyInSet(&self.mutated_data_descriptors, "*", attr)) and self.classEscaped(class_name)) return true;
+        for (self.mro(class_name)) |anc| {
+            if (keyInSet(&self.mutated_data_descriptors, anc, attr)) return true;
+            if (keyInSet(&self.mutated_data_descriptors, anc, "*")) return true;
+        }
+        return false;
+    }
+
+    pub fn isClassAttrMutated(self: *Monomorphizer, class_name: []const u8, attr: []const u8) bool {
+        if (isCompilerInternalAttr(attr)) return false;
+        if (self.mutated_class_attrs.count() == 0 and self.class_setattr_any.count() == 0) return false;
+        if ((self.mutated_class_attrs.contains("*.*") or keyInSet(&self.mutated_class_attrs, "*", attr)) and self.classEscaped(class_name)) return true;
+        for (self.mro(class_name)) |anc| {
+            if (self.class_setattr_any.contains(anc)) return true;
+            if (keyInSet(&self.mutated_class_attrs, anc, attr)) return true;
+            if (keyInSet(&self.mutated_class_attrs, anc, "*")) return true;
+        }
+        return false;
+    }
+
+    pub fn isInstAttrMutated(self: *Monomorphizer, class_name: []const u8, attr: []const u8) bool {
+        if (isCompilerInternalAttr(attr)) return false;
+        if (self.mutated_inst_attrs.count() == 0) return false;
+        if ((self.mutated_inst_attrs.contains("*.*") or keyInSet(&self.mutated_inst_attrs, "*", attr)) and self.instEscaped(class_name)) return true;
+        for (self.mro(class_name)) |anc| {
+            if (keyInSet(&self.mutated_inst_attrs, anc, attr)) return true;
+            if (keyInSet(&self.mutated_inst_attrs, anc, "*")) return true;
+        }
+        return false;
+    }
+
+    pub fn isMethodMutated(self: *Monomorphizer, class_name: []const u8, mname: []const u8, is_class_ref: bool, is_poly: bool) bool {
+        if (self.mutated_class_attrs.count() == 0 and self.mutated_inst_attrs.count() == 0 and self.class_setattr_any.count() == 0) return false;
+        if (self.isClassAttrMutated(class_name, mname)) return true;
+        if (!is_class_ref and self.isInstAttrMutated(class_name, mname)) return true;
+        if (is_poly) {
+            for (self.polySubclasses(class_name)) |sub| {
+                if (self.isClassAttrMutated(sub, mname)) return true;
+                if (!is_class_ref and self.isInstAttrMutated(sub, mname)) return true;
+            }
+        }
+        return false;
+    }
+
+    pub fn isClassMutated(self: *Monomorphizer, class_name: []const u8) bool {
+        if (self.mutated_classes.count() == 0 and self.class_setattr_any.count() == 0) return false;
+        if (self.mutated_classes.contains("*") and (self.classEscaped(class_name) or self.instEscaped(class_name))) return true;
+        for (self.mro(class_name)) |anc| {
+            if (self.mutated_classes.contains(anc) or self.class_setattr_any.contains(anc)) return true;
+        }
+        return false;
+    }
+
+    /// When an instance of a user class escapes into a dynamic class/instance
+    /// attribute (`C.d = DataDescr()`, `C.f = CallableObj()`, `setattr(...)`),
+    /// specialize its descriptor and callable dunders (`__get__`, `__set__`,
+    /// `__delete__`, `__call__`) for dynamic arguments so runtime dispatch
+    /// (`__zy_rt_get`, `__zy_obj_setattr_dyn_try`, `__zy_call_obj_try`) always
+    /// finds a matching compiled entry in `__zy_eval_meths`.
+    pub fn exposeDynamicValueClass(self: *Monomorphizer, vt: *Type, line: usize, col: usize) MonoError!void {
+        if (vt.kind != .instance or vt.is_class_ref or !self.classes.contains(vt.class_name)) return;
+        const cn = vt.class_name;
+        const dyn = try self.store.mkDynamic();
+        try self.boxed_classes.put(self.arena, cn, {});
+        inline for (.{ "__get__", "__set__", "__delete__", "__call__" }) |dn| {
+            if (classes.classMethod(self, cn, dn)) |m| {
+                try self.bound_names.put(self.arena, dn, {});
+                const ps = m.data.function_def.params;
+                const npos: usize = if (ps.len > 0) ps.len - 1 else 0;
+                const dargs = try self.arena.alloc(*Type, npos);
+                for (dargs, 0..) |*a, i| {
+                    const p = ps[i + 1];
+                    a.* = if (p.is_vararg)
+                        try self.store.mkVarTuple(dyn)
+                    else if (p.is_kwarg)
+                        try self.store.mkDict(try self.store.mkString(), dyn)
+                    else
+                        dyn;
+                }
+                _ = classes.specializeMethodNamed(self, cn, m, vt, dargs, line, col) catch {};
+            }
+        }
+    }
+
     pub fn noteEffectEscape(self: *Monomorphizer) MonoError!void {
         if (self.effect_stack.items.len > 0) {
             const top_key = self.effect_stack.items[self.effect_stack.items.len - 1];
@@ -3051,7 +3330,7 @@ pub const Monomorphizer = struct {
         flows: std.StringHashMapUnmanaged(u64) = .empty,
         /// What the walks share outside those (functions passed as values,
         /// classes built, names read by name): a change walks everything.
-        globals: [11]usize = .{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+        globals: [16]usize = .{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
         fn deinit(sn: *StateSnap) void {
             sn.mem.deinit();
@@ -3106,7 +3385,24 @@ pub const Monomorphizer = struct {
         var kw_total: usize = 0;
         var kwit = self.kw_keys.valueIterator();
         while (kwit.next()) |kk| kw_total += kk.names.items.len + @intFromBool(kk.any);
-        sn.globals = .{ @intFromBool(self.annotations_read), self.constructed.count(), self.dyn_attr_names.count(), self.bound_names.count(), self.fn_values.items.len, self.dyn_params.count(), self.megamorphic.count(), self.boxed_fn_values.count(), @intFromBool(self.all_fn_values_boxed), kw_total, self.dyn_dunders_needed.count() };
+        sn.globals = .{
+            @intFromBool(self.annotations_read),
+            self.constructed.count(),
+            self.dyn_attr_names.count(),
+            self.bound_names.count(),
+            self.fn_values.items.len,
+            self.dyn_params.count(),
+            self.megamorphic.count(),
+            self.boxed_fn_values.count(),
+            @intFromBool(self.all_fn_values_boxed),
+            kw_total,
+            self.dyn_dunders_needed.count(),
+            self.mutated_class_attrs.count(),
+            self.mutated_inst_attrs.count(),
+            self.mutated_data_descriptors.count(),
+            if (self.mutated_class_attrs.count() > 0 or self.mutated_data_descriptors.count() > 0) self.class_values.count() else 0,
+            if (self.mutated_inst_attrs.count() > 0) self.boxed_classes.count() else 0,
+        };
         return sn;
     }
 
@@ -4085,6 +4381,7 @@ pub const Monomorphizer = struct {
             } else self.by_name_last.?;
             // Where each `setattr(C, name, v)` of a computed name stores.
             try @import("types_resolve/expr_calls.zig").classSetattrsByName(self, &by_names);
+            try self.syncWildcardMutations();
             // (What decides what comes next: the names, the texts, and which
             // classes a name not known reaches.)
             const by_name_sig = [4]usize{ by_names.names.count(), by_names.unknown_classes, by_names.eval_texts.items.len, @as(usize, @intFromBool(by_names.eval_global)) * 16 + @as(usize, @intFromBool(by_names.unknown_all)) * 8 + @as(usize, @intFromBool(by_names.rt)) * 4 + @as(usize, @intFromBool(by_names.eval_unknown)) * 2 + @intFromBool(by_names.eval_used) };
@@ -4116,7 +4413,7 @@ pub const Monomorphizer = struct {
                 const seen = self.class_values.count();
                 var cvs = std.ArrayList([]const u8).empty;
                 var cvi = self.class_values.keyIterator();
-                while (cvi.next()) |k| if (!self.inactive_classes.contains(k.*) and self.isSiteLive(&self.class_val_stmts, k.*, &live_stmts)) try cvs.append(self.arena, k.*);
+                while (cvi.next()) |k| if ((self.classes.contains(k.*) or collections.which(k.*) != null) and !self.inactive_classes.contains(k.*) and self.isSiteLive(&self.class_val_stmts, k.*, &live_stmts)) try cvs.append(self.arena, k.*);
                 for (cvs.items) |cn| {
                     const fname = try std.fmt.allocPrint(self.arena, "__zy_ctor_{s}", .{cn});
                     if (self.funcs.contains(fname)) continue;

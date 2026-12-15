@@ -47,6 +47,15 @@ pub fn compute(self: *Codegen, program: *Node, out: *std.StringHashMap(void)) !v
         var bit = self.m.boxed_classes.keyIterator();
         while (bit.next()) |k| _ = cand.remove(k.*);
     }
+    // A class subject to dynamic class/instance attribute mutation must keep
+    // heap pointer identity so `self` inside dynamically patched methods is the
+    // exact same object and mutations persist.
+    {
+        var drop_mut = std.ArrayList([]const u8).empty;
+        var kit = cand.keyIterator();
+        while (kit.next()) |k| if (self.m.isClassMutated(k.*)) try drop_mut.append(self.arena, k.*);
+        for (drop_mut.items) |k| _ = cand.remove(k);
+    }
     // A field holding a closure (which may capture `self`): by pointer, or
     // the struct would contain itself.
     {

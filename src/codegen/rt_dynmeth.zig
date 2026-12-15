@@ -76,6 +76,11 @@ fn __zy_dyn_call_kw_try(f_in: anytype, args: anytype, kw: ZyAny) __zy_RErr!ZyAny
 /// the program) and no `__call__` is not callable: its table's `call` takes
 /// a method's name.
 fn __zy_check_callable(f: ZyAny) __zy_RErr!void {
+    if (f.obj.vt.program_class and f.obj.vt.rt == null and __zy_vt_has_ns_override(f.obj.vt, "__call__")) {
+        if (__zy_vt_lookup(f.obj.vt, "__call__") != null) return;
+        _ = try __zy_not_callable(f);
+        return;
+    }
     if (f.obj.vt.meths.len == 0) return;
     for (f.obj.vt.meths) |m| if (std.mem.eql(u8, m, "__call__")) return;
     _ = try __zy_not_callable(f);
@@ -310,6 +315,41 @@ fn __zy_meth_call_of(recv: ZyAny, name: []const u8, args: []const ZyAny, kw: ZyA
     var sbuf: [16]?ZyAny = undefined;
     const has_kw = kw == .dict and kw.len() > 0;
     var bind_err: ?[]const u8 = null;
+    // A call by name on an object of a class of the program: respect dynamic
+    // class namespace overrides, deletion tombstones, and instance shadowing
+    // before falling back to compiled `__zy_eval_meths`.
+    if (owner == null and recv == .obj and recv.obj.vt.program_class and recv.obj.vt.rt == null) {
+        const is_dunder = std.mem.startsWith(u8, name, "__") and std.mem.endsWith(u8, name, "__");
+        const has_inst = !is_dunder and __ZyXattr.map.count() != 0 and __ZyXattr.get(recv, name) != null;
+        if (has_inst or __zy_vt_has_ns_override(recv.obj.vt, name)) {
+            const cls = __zy_type_of_any(recv);
+            const cv = __zy_vt_lookup(recv.obj.vt, name);
+            // Data descriptor beats instance attribute.
+            if (cv) |v| if (__zy_rt_descr(v, "__set__") or __zy_rt_descr(v, "__delete__")) {
+                const f = try __zy_rt_get(v, recv, cls);
+                if (!has_kw) return try __zy_call_obj_slice_try(f, args);
+                var xs = ZyList(ZyAny).init();
+                for (args) |a| xs.append(a);
+                return try __zy_call_obj_try(f, xs, kw);
+            };
+            if (has_inst) {
+                if (__ZyXattr.get(recv, name)) |f| {
+                    if (!has_kw) return try __zy_call_obj_slice_try(f, args);
+                    var xs = ZyList(ZyAny).init();
+                    for (args) |a| xs.append(a);
+                    return try __zy_call_obj_try(f, xs, kw);
+                }
+            }
+            if (cv) |v| {
+                const f = try __zy_rt_get(v, recv, cls);
+                if (!has_kw) return try __zy_call_obj_slice_try(f, args);
+                var xs = ZyList(ZyAny).init();
+                for (args) |a| xs.append(a);
+                return try __zy_call_obj_try(f, xs, kw);
+            }
+            return null;
+        }
+    }
     // A call by name on an object of a class of the program: the method of
     // the first class of its MRO that has one, as Python looks it up.
     if (owner == null and recv.obj.vt.keys.len > 0) {
@@ -569,6 +609,9 @@ fn __zy_descr_get(v: ZyAny, obj: ZyAny, cls: ZyAny) ZyAny {
 /// ¿Tiene el objeto un método con ese nombre?
 fn __zy_meth_has(recv: ZyAny, name: []const u8) bool {
     if (recv != .obj) return false;
+    if (recv.obj.vt.program_class and recv.obj.vt.rt == null and __zy_vt_has_ns_override(recv.obj.vt, name)) {
+        return __zy_vt_lookup(recv.obj.vt, name) != null;
+    }
     // (A method of its class or of one it inherits: not any class's.)
     for (__zy_eval_meths) |m| if (std.mem.eql(u8, m.name, name) and recv.obj.vt.isa(m.owner)) return true;
     return false;
@@ -578,6 +621,7 @@ fn __zy_meth_has(recv: ZyAny, name: []const u8) bool {
 const __ZyBound = struct {
     pub const __zy_pyname = "method";
     pub const __zy_dyncall = __zy_bound_call;
+    pub const __zy_dyncall_fast = __zy_bound_call_fast;
     // Python's names for them (`m.__self__`, `m.__name__`).
     __self__: ZyAny,
     __name__: []const u8,
@@ -614,6 +658,21 @@ const __ZyBound = struct {
         return __zy_method_value(std.fmt.allocPrint(__zy_str_alloc(), "{s}.{s}", .{ cn, self.__name__ }) catch @panic("MemoryError"), .method, module, null);
     }
 };
+fn __zy_bound_call_fast(p: *anyopaque, av: []const ZyAny) __zy_RErr!ZyAny {
+    const b: *__ZyBound = @ptrCast(@alignCast(p));
+    if (b.__zy_func) |f| {
+        var stack_all: [17]ZyAny = undefined;
+        const total = 1 + av.len;
+        const heap_all: ?[]ZyAny = if (total > stack_all.len) (__zy_coll_alloc().alloc(ZyAny, total) catch @panic("MemoryError")) else null;
+        defer if (heap_all) |ha| __zy_coll_alloc().free(ha);
+        const all_slice: []ZyAny = if (heap_all) |ha| ha else stack_all[0..total];
+        all_slice[0] = b.__self__;
+        if (av.len > 0) @memcpy(all_slice[1..], av);
+        return __zy_call_obj_slice_try(f, all_slice);
+    }
+    if (try __zy_meth_call_kw(b.__self__, b.__name__, av, ZyAny.fromNone())) |v| return v;
+    return __zy_dyn_callmethod_star_try(b.__self__, b.__name__, .{}, ZyAny.from(ZyList(ZyAny).fromSlice(av)), ZyAny.from(ZyDict(ZyAny, ZyAny).init()), null);
+}
 fn __zy_bound_call(p: *anyopaque, _: []const u8, args: ZyAny, kw: ZyAny) __zy_RErr!ZyAny {
     const b: *__ZyBound = @ptrCast(@alignCast(p));
     // Bound from a function: the function, with the object first.

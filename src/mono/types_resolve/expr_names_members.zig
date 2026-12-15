@@ -531,8 +531,13 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
         if (std.mem.eql(u8, an, "__name__") or std.mem.eql(u8, an, "__qualname__") or std.mem.eql(u8, an, "__module__"))
             return self.store.mkString();
         // `C.__mro__` / `C.__bases__`: tuples of type objects.
-        if (std.mem.eql(u8, an, "__mro__") or std.mem.eql(u8, an, "__bases__"))
+        if (std.mem.eql(u8, an, "__mro__") or std.mem.eql(u8, an, "__bases__")) {
+            for (self.mro(tt.class_name)) |anc| if (self.classes.contains(anc) and !self.inactive_classes.contains(anc)) {
+                try self.class_values.put(self.arena, anc, {});
+                try self.noteClassValSite(anc);
+            };
             return self.store.mkList(try self.store.mkDynamic());
+        }
     }
     // `obj.__class__`: su clase.
     if (tt.kind == .instance and !tt.is_class_ref and self.classes.contains(tt.class_name) and
@@ -590,14 +595,17 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
         // @property access: specialize the getter method (no extra
         // args) so codegen emits Class_prop, and report its return type.
         if (!tt.is_class_ref and classes.isProperty(self, tt.class_name, mname)) {
+            const mutated_prop = self.isMethodMutated(tt.class_name, mname, false, tt.is_polymorphic);
             // On a value of the class or of any of its subclasses: the
             // getter each one has (codegen's dispatcher).
             if (tt.is_polymorphic) {
                 try @import("../instances.zig").dispatchPoly(self, tt.class_name, mname);
+                if (mutated_prop) return self.store.mkDynamic();
                 return (try @import("expr_calls.zig").polyMethodRet(self, tt.class_name, mname)) orelse try self.store.mkUnknown();
             }
             if (classes.classMethod(self, tt.class_name, mname)) |m| {
                 const spec = try classes.specializeMethodNamed(self, tt.class_name, m, tt, &[_]*Type{}, node.line, node.col);
+                if (mutated_prop) return self.store.mkDynamic();
                 // (That getter: its setter and deleter share its name.)
                 for (self.methods.items) |mi| {
                     if (std.mem.eql(u8, mi.mangled_name, spec)) return mi.ret;
@@ -646,7 +654,12 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
         }
         // Instance field (does not apply to a bare class reference).
         if (!tt.is_class_ref) {
-            if (classes.fieldType(self, tt.class_name, mname)) |ft| return ft;
+            if (classes.fieldType(self, tt.class_name, mname)) |ft| {
+                // Only a dynamically installed data descriptor (`property`,
+                // `__set__`/`__delete__`) can override a known instance field.
+                if (self.store_target != node and self.isDataDescrMutated(tt.class_name, mname)) return self.store.mkDynamic();
+                return ft;
+            }
         }
         // A function the class holds, read through an object: bound to it
         // (codegen `__zy_descr_get`), a value of no fixed type.
@@ -660,6 +673,7 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
         // instance field of the same name shadows it (handled above).
         if (classVarType(self, tt.class_name, mname)) |cvt| {
             if (tt.is_class_ref and Monomorphizer.isMutableGlobalType(cvt)) try self.noteEffectEscape();
+            if (self.isClassAttrMutated(tt.class_name, mname)) return self.store.mkDynamic();
             return cvt;
         }
         // `e.args` de una excepción del usuario: la tupla que recibió
@@ -673,23 +687,32 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
             classes.classMethod(self, tt.class_name, mname) == null)
             return self.store.mkDynamic();
         // A method of an object taken as a value (`f = obj.method`): bound
-        // to the object. Held in a dynamic value it is called by name, so
-        // the method is specialized for that too (`bound_names`).
+        // to the object. When stored (`obj.method = fn`) or dynamically mutated,
+        // treat as dynamic so runtime lookup/shadowing is exact.
         if (!tt.is_class_ref and self.classes.contains(tt.class_name) and
             classes.classMethod(self, tt.class_name, mname) != null and !classes.isStaticMethod(self, tt.class_name, mname))
         {
             try self.bound_names.put(self.arena, mname, {});
+            if (self.store_target == node) {
+                try self.noteInstAttrMutated(tt.class_name, mname);
+                return self.store.mkDynamic();
+            }
+            if (self.isMethodMutated(tt.class_name, mname, false, tt.is_polymorphic)) {
+                return self.store.mkDynamic();
+            }
             self.bound_nodes += 1;
             return self.store.mkBound(tt, mname);
         }
-        // `C.m` (`cls.m`) read as a value, or a function of no receiver
-        // through an object (`obj.sm`): the class's function through
-        // `__get__` (codegen `emitClassFnValue`), of no fixed type and called
-        // by name, so its specialization of dynamic arguments is made.
+        // `C.m` (`cls.m`) read as a value or assigned (`C.m = fn`), or a
+        // staticmethod read through an object (`obj.sm`): through `__get__` /
+        // class namespace when mutated.
         if ((tt.is_class_ref or classes.isStaticMethod(self, tt.class_name, mname)) and self.classes.contains(tt.class_name) and
             !classes.isProperty(self, tt.class_name, mname) and classes.classMethod(self, tt.class_name, mname) != null)
         {
             try self.bound_names.put(self.arena, mname, {});
+            if (self.store_target == node and tt.is_class_ref) {
+                try self.noteClassAttrMutated(tt.class_name, mname);
+            }
             return self.store.mkDynamic();
         }
         // `Point.x` of a named tuple (or of a class derived from one): the
@@ -716,10 +739,10 @@ pub fn walkMemberExpr(self: *Monomorphizer, node: *Node, scope: *Scope) MonoErro
         // elsewhere), read along its MRO then, or Python's AttributeError
         // (a classmethod specialized for a base that leaves `x` to its
         // subclasses). Stored (`cls.x = v`): into the class's namespace.
-        if (tt.is_class_ref and self.classes.contains(tt.class_name) and classes.classMethod(self, tt.class_name, mname) == null and
-            (self.store_target == node or !(std.mem.startsWith(u8, mname, "__") and std.mem.endsWith(u8, mname, "__"))))
+        if (tt.is_class_ref and self.classes.contains(tt.class_name) and
+            (self.store_target == node or (classes.classMethod(self, tt.class_name, mname) == null and !(std.mem.startsWith(u8, mname, "__") and std.mem.endsWith(u8, mname, "__")))))
         {
-            if (self.store_target == node) try self.class_ns_names.put(self.arena, mname, {});
+            if (self.store_target == node) try self.noteClassAttrMutated(tt.class_name, mname);
             return self.store.mkDynamic();
         }
     }

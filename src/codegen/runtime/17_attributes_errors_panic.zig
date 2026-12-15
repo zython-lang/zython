@@ -588,6 +588,17 @@ fn __zy_delattr(o: anytype, name0: anytype) __zy_RErr!void {
 /// `__dict__`), past its class's properties and descriptors.
 fn __zy_delattr_own(o: anytype, name: []const u8) __zy_RErr!void {
     const T = @TypeOf(o);
+    // A class of the program (`delattr(C, name)`).
+    if (comptime T == type) {
+        if (comptime @typeInfo(o) == .@"struct" and @hasDecl(o, "__zy_pyname")) return __zy_class_delattr_try(__zy_class_obj(o), name);
+        return __zy_raise(__ZY_TYPE_ERROR, "cannot set attribute of immutable type");
+    }
+    if (comptime T == *__ZyClassObj) return __zy_class_delattr_try(o, name);
+    if (comptime T == ZyAny) {
+        if (o == .obj and o.obj.vt == __zy_obj_vt(__ZyClassObj)) {
+            return __zy_class_delattr_try(@ptrCast(@alignCast(o.obj.ptr)), name);
+        }
+    }
     // A function: from its dict.
     if (comptime __zy_is_fn(__ZyObjOf(T))) {
         if (__zy_fattrs(o)) |d| return __zy_fattr_del_try(d, name);
@@ -723,8 +734,14 @@ fn __zy_xattr_or(o: anytype, name: []const u8, class_value: anytype) @TypeOf(cla
     return class_value;
 }
 /// `o.m(args)` with `m` neither a method nor a field of the class: a callable
-/// stored from outside (`o.conv = int`), or AttributeError.
+/// stored on the instance (`o.conv = int`) or added dynamically to its class
+/// (`C.m = fn`), or AttributeError.
 fn __zy_xattr_call_try(o: anytype, name: []const u8, args: anytype) __zy_RErr!ZyAny {
+    const P = __ZyObjOf(@TypeOf(o));
+    if (comptime @typeInfo(P) == .@"struct" and @hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) {
+        const f = try __zy_obj_class_getattr_try(o, name);
+        return __zy_dyn_call_try(f, args);
+    }
     if (__ZyXattr.get(o, name)) |v| return __zy_dyn_call_try(v, args);
     __zy_no_attr_set(__zy_attr_owner(o), name);
     return error.ZyRaise;
@@ -822,7 +839,10 @@ fn __zy_getattr_opt(o: anytype, name0: anytype) ?ZyAny {
         // `x.__class__` of a built-in value (a bytes is an object of the
         // runtime too): its type (`type(x)`).
         if (std.mem.eql(u8, name, "__class__") and (o != .obj or !o.obj.vt.program_class)) return __zy_type_of_any(o);
-        if (o == .obj) return o.obj.vt.getattr(o.obj.ptr, name) orelse __ZyXattr.get(o, name) orelse __zy_getattr_meth(o, name);
+        if (o == .obj) {
+            if (o.obj.vt.program_class and o.obj.vt.rt == null) return o.obj.vt.getattr(o.obj.ptr, name);
+            return o.obj.vt.getattr(o.obj.ptr, name) orelse __ZyXattr.get(o, name) orelse __zy_getattr_meth(o, name);
+        }
         // `None.__new__`: its type's.
         if (o == .none and std.mem.startsWith(u8, name, "__") and std.mem.endsWith(u8, name, "__")) return __zy_getattr_opt(__zy_type_named("NoneType"), name);
         if (__zy_num_attr(o, name)) |v| return v;
@@ -864,6 +884,14 @@ fn __zy_getattr_opt(o: anytype, name0: anytype) ?ZyAny {
         if (std.mem.eql(u8, name, "__module__")) return ZyAny.from(__zy_excclass_module(s));
     }
     if (comptime @hasDecl(P, "__zy_mro") and !@hasDecl(P, "__zy_no_dict") and @typeInfo(T) == .pointer) if (std.mem.eql(u8, name, "__dict__")) return __zy_objdict(o);
+    // 1. Dynamically installed data descriptor in MRO beats instance attributes.
+    const is_prog_cls = comptime (@hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname"));
+    const cv_opt: ?ZyAny = if (comptime is_prog_cls) __zy_vt_lookup(__zy_obj_vt(P), name) else null;
+    if (comptime is_prog_cls) {
+        if (cv_opt) |v| if (__zy_rt_descr(v, "__set__") or __zy_rt_descr(v, "__delete__")) {
+            return __zy_rt_get(v, ZyAny.from(o), .{ .obj = __ZyObj.of(__zy_class_obj(P)) }) catch null;
+        };
+    }
     // (A field this object does not have, unset or deleted, is looked up
     // further, as Python does: in its class, `Misc._last_child_ids = None`
     // read on a widget that never set its own.)
@@ -872,22 +900,28 @@ fn __zy_getattr_opt(o: anytype, name0: anytype) ?ZyAny {
             if (std.mem.eql(u8, f.name, name) and !__zy_field_deleted(o, name)) return ZyAny.from(@field(s, f.name));
         }
     }
-    // A property (by its getter).
+    // A static @property (by its getter), unless overridden/deleted in MRO ns.
     if (comptime @hasDecl(P, "__zy_getprop")) {
-        const op: *P = if (comptime @typeInfo(T) == .pointer) @constCast(o) else @constCast(&o);
-        if (op.__zy_getprop(name)) |v| return v;
+        if (!(comptime is_prog_cls) or !__zy_vt_has_ns_override(__zy_obj_vt(P), name)) {
+            const op: *P = if (comptime @typeInfo(T) == .pointer) @constCast(o) else @constCast(&o);
+            if (op.__zy_getprop(name)) |v| return v;
+        }
     }
     if (__ZyXattr.get(o, name)) |v| return v;
     // What its class holds (a class variable, own or inherited; a
-    // function, bound to the object by `__get__`).
-    if (comptime @hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) {
-        if (__zy_vt_lookup(__zy_obj_vt(P), name)) |v| return __zy_descr_get(v, ZyAny.from(o), ZyAny.from(P));
+    // function, bound to the object by `__get__`, or custom descriptor).
+    if (comptime is_prog_cls) {
+        if (cv_opt) |v| return __zy_rt_get(v, ZyAny.from(o), .{ .obj = __ZyObj.of(__zy_class_obj(P)) }) catch null;
+        if (!__zy_vt_has_ns_override(__zy_obj_vt(P), name)) {
+            if (__zy_getattr_meth(ZyAny.from(o), name)) |v| return v;
+        }
+    } else {
+        if (__zy_getattr_meth(ZyAny.from(o), name)) |v| return v;
     }
-    if (__zy_getattr_meth(ZyAny.from(o), name)) |v| return v;
-    if (comptime @hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) if (__zy_object_attr(P, ZyAny.from(o), name)) |v| return v;
+    if (comptime is_prog_cls) if (__zy_object_attr(P, ZyAny.from(o), name)) |v| return v;
     // Of a class built on a built-in type (`class S(str)`): what its type
     // has and the class does not (`s.encode`), on its value.
-    if (comptime @hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) if (__zy_builtin_based_data(ZyAny.from(o))) |d| return __zy_getattr_opt(d, name);
+    if (comptime is_prog_cls) if (__zy_builtin_based_data(ZyAny.from(o))) |d| return __zy_getattr_opt(d, name);
     return null;
 }
 /// What an object of a class of the program has from its class's namespace
@@ -970,6 +1004,9 @@ fn __zy_getattr_full_try(o: anytype, name: []const u8) __zy_RErr!?ZyAny {
     if (comptime !@hasDecl(@This(), "__zy_meth_call_kw")) return null;
     const d = __zy_attr_owner(o);
     if (d != .obj) return null;
+    if (d.obj.vt.program_class and d.obj.vt.rt == null and !std.mem.eql(u8, name, "__getattr__") and __zy_vt_lookup(d.obj.vt, "__getattr__") != null) {
+        return @This().__zy_meth_call_kw(d, "__getattr__", &.{ZyAny.from(name)}, ZyAny.fromNone());
+    }
     for (d.obj.vt.meths) |m| if (std.mem.eql(u8, m, "__getattr__")) {
         return @This().__zy_meth_call_kw(d, "__getattr__", &.{ZyAny.from(name)}, ZyAny.fromNone());
     };
@@ -1009,6 +1046,19 @@ fn __zy_hasattr(o: anytype, name0: anytype) bool {
 fn __zy_dyn_has_method(o0: ZyAny, name: []const u8) bool {
     const eq = std.mem.eql;
     const o = o0.kind();
+    // For program classes and their instances, respect runtime deletion
+    // tombstones and dynamic overrides in `vt.ns` so `hasattr` agrees 100%
+    // with `getattr` and method calls.
+    if (o == .obj) {
+        const ob = o.obj;
+        if (ob.vt.program_class and ob.vt.rt == null and __zy_vt_has_ns_override(ob.vt, name)) {
+            return __zy_vt_lookup(ob.vt, name) != null;
+        }
+        if (ob.vt == __zy_obj_vt(__ZyClassObj)) {
+            const co: *__ZyClassObj = @ptrCast(@alignCast(ob.ptr));
+            if (co.vt) |cvt| if (__zy_vt_has_ns_override(cvt, name)) return __zy_vt_lookup(cvt, name) != null;
+        }
+    }
     const list: []const []const u8 = switch (o) {
         .str => &.{ "capitalize", "casefold", "center", "count", "encode", "endswith", "expandtabs", "find", "format", "format_map", "index", "isalnum", "isalpha", "isascii", "isdecimal", "isdigit", "isidentifier", "islower", "isnumeric", "isprintable", "isspace", "istitle", "isupper", "join", "ljust", "lower", "lstrip", "maketrans", "partition", "removeprefix", "removesuffix", "replace", "rfind", "rindex", "rjust", "rpartition", "rsplit", "rstrip", "split", "splitlines", "startswith", "strip", "swapcase", "title", "translate", "upper", "zfill", "__iter__", "__len__", "__contains__", "__getitem__" },
         .list => &.{ "append", "clear", "copy", "count", "extend", "index", "insert", "pop", "remove", "reverse", "sort", "__iter__", "__len__", "__contains__", "__getitem__", "__setitem__" },
@@ -1219,12 +1269,41 @@ fn __zy_prop_by_name(o: anytype, name: []const u8, v: ZyAny, set: bool) __zy_REr
     const T = @TypeOf(o);
     if (comptime T == ZyAny) {
         if (o != .obj) return false;
+        if (o.obj.vt.program_class and o.obj.vt.rt == null and __zy_vt_has_ns_override(o.obj.vt, name)) {
+            if (__zy_vt_lookup(o.obj.vt, name)) |d| {
+                if (set and __zy_rt_descr(d, "__set__")) {
+                    _ = try __zy_dyn_callmethod_try(d, "__set__", .{ o, v }, ZyAny.fromNone());
+                    return true;
+                }
+                if (!set and __zy_rt_descr(d, "__delete__")) {
+                    _ = try __zy_dyn_callmethod_try(d, "__delete__", .{o}, ZyAny.fromNone());
+                    return true;
+                }
+            }
+            return false;
+        }
         if (set) return if (o.obj.vt.setprop) |f| f(o.obj.ptr, name, v) else false;
         return if (o.obj.vt.delprop) |f| f(o.obj.ptr, name) else false;
     }
     if (comptime @typeInfo(T) != .pointer) return false;
     const P = __ZyObjOf(T);
     if (comptime @typeInfo(P) != .@"struct") return false;
+    if (comptime @hasDecl(P, "__zy_mro") and @hasDecl(P, "__zy_pyname")) {
+        const vt = __zy_obj_vt(P);
+        if (__zy_vt_has_ns_override(vt, name)) {
+            if (__zy_vt_lookup(vt, name)) |d| {
+                if (set and __zy_rt_descr(d, "__set__")) {
+                    _ = try __zy_dyn_callmethod_try(d, "__set__", .{ ZyAny.from(o), v }, ZyAny.fromNone());
+                    return true;
+                }
+                if (!set and __zy_rt_descr(d, "__delete__")) {
+                    _ = try __zy_dyn_callmethod_try(d, "__delete__", .{ZyAny.from(o)}, ZyAny.fromNone());
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
     if (set) return if (comptime @hasDecl(P, "__zy_setprop_try")) @constCast(o).__zy_setprop_try(name, v) else false;
     return if (comptime @hasDecl(P, "__zy_delprop_try")) @constCast(o).__zy_delprop_try(name) else false;
 }

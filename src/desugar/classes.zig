@@ -5170,6 +5170,7 @@ pub fn classValueFactories(a: std.mem.Allocator, program: *Node) !void {
 /// class whose objects' class is taken as a value (`partial(type(self), n)`),
 /// which only the types tell.
 pub fn classFactory(a: std.mem.Allocator, classes: *const std.StringHashMap(*Node), cn: []const u8) ![]*Node {
+    if (!classes.contains(cn)) return &.{};
     var defs = std.ArrayList(*Node).empty;
     // The `__init__` that runs: the class's own or the first base's.
     var init: ?*Node = null;
@@ -5237,7 +5238,7 @@ pub fn classFactory(a: std.mem.Allocator, classes: *const std.StringHashMap(*Nod
     var p = parser.Parser.init(a, toks);
     const prog = try p.parseProgram();
     for (prog.data.program.body) |fd| {
-        setLine(fd, classes.get(cn).?.line);
+        if (classes.get(cn)) |cnode| setLine(fd, cnode.line);
         // The defaults, as written in `__init__`.
         const R = struct {
             defaults: []const *Node,

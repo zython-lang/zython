@@ -1097,7 +1097,7 @@ fn __zy_hash_any(v0: ZyAny) __zy_RErr!ZyInt {
         },
         .obj => |o| {
             if (o.vt == __zy_obj_vt(ZyBytes)) return ZyInt.fromI64(__zy_hash_bytes(__zy_b_view(v)));
-            if (o.vt.hash) |h| return __zy_hash_try(h(o.ptr));
+            if (o.vt.hash) |h| return __zy_hash_dunder_try(h(o.ptr));
             if (o.vt.unhashable) return __zy_unhashable(__zy_type_repr_name(o.vt.typename));
             // A subclass of a built-in type: its value's (`str.__hash__`).
             if (o.vt.value) |val| return __zy_hash_any(val(o.ptr));

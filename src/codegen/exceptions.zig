@@ -679,6 +679,12 @@ pub fn nodeCanRaise(
                     }
                 }
             };
+            // `del obj.attr` on a class whose `attr` may have a dynamically
+            // installed descriptor (`property.__delete__`) or `del C.attr`:
+            if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |tt| {
+                if (tt.kind == .instance and self.m.classes.contains(tt.class_name) and
+                    (tt.is_class_ref or self.m.isDataDescrMutated(tt.class_name, tn.data.member.name))) return true;
+            };
             // `del obj.attr` of an attribute already gone: AttributeError,
             // where the program catches it (`__zy_field_del`).
             if (tn.kind == .member and programCatches(self, "AttributeError")) return true;
@@ -703,9 +709,11 @@ pub fn nodeCanRaise(
             // `xs[a::k] = v`: tamaños distintos son un ValueError.
             if (a.target_node) |tn| if (tn.kind == .slice and tn.data.slice.step != null and self.analysis_exc_live and
                 programCatches(self, "ValueError")) return true;
-            // `obj.p = v` through a property setter that can raise.
+            // `obj.p = v` through a property setter that can raise (or a
+            // dynamically installed data descriptor on `C.p`).
             if (a.target_node) |tn| if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |tt| {
                 if (tt.kind == .instance and !tt.is_class_ref) {
+                    if (self.m.classes.contains(tt.class_name) and self.m.isDataDescrMutated(tt.class_name, tn.data.member.name)) return true;
                     if (self.m.hasSetter(tt.class_name, tn.data.member.name)) if (tn.target) |sn| if (methods.contains(sn)) return true;
                     // An object of a hierarchy: the setter of any class of it
                     // that has one (`assign.polyPropertyStore`).
@@ -751,10 +759,23 @@ pub fn nodeCanRaise(
         },
         .aug_assign => {
             const aa = n.data.aug_assign;
-            if (aa.target_node) |tn| if (optionalSubscriptRaises(self, tn)) return true;
-            // (`a op= v` of `math` arrays: `v` that does not broadcast into
-            // `a`, or an item or a slice out of place.)
-            if (aa.target_node) |tn| if (arrayStoreRaises(self, tn)) return true;
+            if (aa.target_node) |tn| {
+                if (optionalSubscriptRaises(self, tn)) return true;
+                // (`a op= v` of `math` arrays: `v` that does not broadcast into
+                // `a`, or an item or a slice out of place.)
+                if (arrayStoreRaises(self, tn)) return true;
+                if (tn.kind == .member) if (self.typeOf(tn.data.member.target)) |tt0| {
+                    const tt = if (tt0.kind == .optional and tt0.elem != null) tt0.elem.? else tt0;
+                    if (tt.kind == .instance and !tt.is_class_ref and self.m.classes.contains(tt.class_name) and
+                        self.m.isDataDescrMutated(tt.class_name, tn.data.member.name)) return true;
+                    if (tt.kind == .instance and tt.is_class_ref and self.m.classes.contains(tt.class_name) and
+                        (self.classAttrAtRuntime(tn.data.member.target, tn.data.member.name) or
+                            self.m.isClassAttrMutated(tt.class_name, tn.data.member.name)))
+                    {
+                        if (self.caught_exc) |set| if (set.count() > 0) return true;
+                    }
+                };
+            }
             if (arrayValueRaises(self, aa.value)) return true;
             if (self.catches_zde and (aa.op == .div or aa.op == .floordiv or aa.op == .mod) and
                 expr.divisorMayBeZero(aa.value)) return true;
@@ -942,6 +963,23 @@ fn exprCanRaise(
             // (A built-in running special methods that may raise.)
             if (try bridgeCallRaises(self, n, methods)) return true;
             const c = n.data.call;
+            // Calls on dynamically mutated methods/descriptors/super/__call__:
+            // may raise AttributeError (deleted), TypeError, or any exception
+            // from a patched callable.
+            if (self.analysis_exc_live) {
+                if (c.callee.kind == .member) {
+                    if (self.typeOf(c.callee.data.member.target)) |rt0| {
+                        const rt = if (rt0.kind == .optional and rt0.elem != null) rt0.elem.? else rt0;
+                        if (rt.kind == .instance and self.m.classes.contains(rt.class_name) and
+                            self.m.isMethodMutated(rt.class_name, c.callee.data.member.name, rt.is_class_ref, rt.is_polymorphic)) return true;
+                    }
+                    if (Codegen.isSuperCallNode(c.callee.data.member.target) and self.m.mutated_class_attrs.count() > 0) return true;
+                }
+                if (self.typeOf(c.callee)) |ct| {
+                    if (ct.kind == .instance and !ct.is_class_ref and self.m.classes.contains(ct.class_name) and
+                        self.m.isClassAttrMutated(ct.class_name, "__call__")) return true;
+                }
+            }
             // A call bound when it runs (codegen `beginBind`): the arguments
             // that do not fit are a TypeError.
             if (callBoundWhenRuns(self, n) and programCatches(self, "TypeError")) return true;
@@ -949,7 +987,7 @@ fn exprCanRaise(
             // `__len__`: its object's `__len__` may raise anything, or there
             // is none (`ZyAny.lenTry`, the TypeError).
             if (c.callee.kind == .identifier and std.mem.eql(u8, c.callee.data.identifier.name, "len") and c.args.len == 1) if (self.typeOf(c.args[0])) |at| {
-                const by_value = at.kind == .dynamic or (at.kind == .instance and !at.is_class_ref and self.m.classes.contains(at.class_name) and self.m.classMethod(at.class_name, "__len__") == null) or
+                const by_value = at.kind == .dynamic or (at.kind == .instance and !at.is_class_ref and self.m.classes.contains(at.class_name) and (self.m.classMethod(at.class_name, "__len__") == null or self.m.isClassAttrMutated(at.class_name, "__len__"))) or
                     // (A generator, a number, None...: no length, TypeError.)
                     switch (at.kind) {
                         .list, .dict, .set, .bytes, .bytearray, .range, .dictview, .tuple, .string, .dynamic, .instance, .unknown => false,
@@ -1478,6 +1516,7 @@ fn callCanRaise(
             // `remove` of an item it does not hold.)
             if (std.mem.eql(u8, mname, "pop") and (programCatches(self, "IndexError") or programCatches(self, "KeyError"))) return true;
             if (std.mem.eql(u8, mname, "remove") and (programCatches(self, "ValueError") or programCatches(self, "KeyError"))) return true;
+            if (std.mem.eql(u8, mname, "add") and programCatches(self, "AttributeError")) return true;
         }
         // A method the class lacks: AttributeError (codegen `__zy_missing_method`).
         {

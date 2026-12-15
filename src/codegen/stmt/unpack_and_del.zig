@@ -755,6 +755,38 @@ pub fn emitDelStmt(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void
         if (try @import("../fattrs.zig").emitDel(self, tgt, scope)) return;
         const recv = tgt.data.member.target;
         const recv_ty = self.typeOf(recv);
+        // `del C.attr` on a class of the program: tombstone/delete in `C`'s
+        // namespace (raises AttributeError if `C` itself does not own `attr`).
+        if (recv_ty != null and recv_ty.?.kind == .instance and recv_ty.?.is_class_ref and
+            self.m.classes.contains(recv_ty.?.class_name))
+        {
+            const wrap: exceptions.RaiseWrap = if (exceptions.programCatches(self, "AttributeError") or self.cur_can_raise or self.cur_try_label != null)
+                try exceptions.raiseWrap(self)
+            else
+                .{ .prefix = "(", .suffix = " catch __zy_unhandled())" };
+            try self.writeIndent();
+            try self.w("_ = {s}__zy_class_delattr_try(__zy_class_obj(", .{wrap.prefix});
+            try self.emitExpr(recv, scope);
+            try self.w("), \"{s}\"){s};\n", .{ tgt.data.member.name, wrap.suffix });
+            return;
+        }
+        // `del obj.attr` when class `C`'s `attr` may have been mutated (e.g.
+        // dynamically installed/deleted `property` or descriptor): check data
+        // descriptor `__delete__` first, else delete from instance.
+        if (recv_ty != null and recv_ty.?.kind == .instance and !recv_ty.?.is_class_ref and
+            self.m.classes.contains(recv_ty.?.class_name) and
+            !(self.cur_method_name != null and std.mem.eql(u8, self.cur_method_name.?, "__delattr__")) and
+            !self.classDefinesDunder(recv_ty.?.class_name, "__delattr__") and
+            self.m.isDataDescrMutated(recv_ty.?.class_name, tgt.data.member.name))
+        {
+            const raises = self.cur_can_raise or self.cur_try_label != null;
+            const wr: exceptions.RaiseWrap = if (raises) try exceptions.raiseWrap(self) else .{};
+            try self.writeIndent();
+            try self.w("{s}__zy_obj_delattr_dyn{s}(", .{ wr.prefix, if (raises) "_try" else "" });
+            try self.emitObjTarget(recv, tgt.data.member.name, node.line, scope);
+            try self.w(", \"{s}\"){s};\n", .{ tgt.data.member.name, wr.suffix });
+            return;
+        }
         // A class with its own `__delattr__` (a frozen dataclass's) gets
         // every `del obj.x`, as in Python: it decides.
         if (recv_ty != null and recv_ty.?.kind == .instance and !recv_ty.?.is_class_ref and

@@ -850,6 +850,7 @@ pub const Codegen = struct {
     pub fn classAttrAtRuntime(self: *Codegen, target: *Node, name: []const u8) bool {
         const tt = self.typeOf(target) orelse return false;
         if (tt.kind != .instance or !tt.is_class_ref or !self.m.classes.contains(tt.class_name)) return false;
+        if (self.m.isClassAttrMutated(tt.class_name, name)) return true;
         if (self.m.classMethod(tt.class_name, name) != null) return false;
         const ns = self.classNsName(tt.class_name, name);
         if (self.classVarOwner(target, name)) |owner| return ns and !std.mem.eql(u8, owner, tt.class_name);
@@ -858,13 +859,22 @@ pub const Codegen = struct {
     }
 
     /// Is `obj.name`, with `obj` an object of a class of the program and
-    /// `name` a class variable a base declares, one its class (or a class
-    /// between) may hold in its namespace when the program runs (`Sub.x =
-    /// v`): read along the MRO then (`__zy_obj_class_getattr_try`).
+    /// `name` a class variable/method/property that may be dynamically mutated
+    /// on its class or shadowed on the instance: read along the MRO then
+    /// (`__zy_obj_class_getattr_try`) with full Python descriptor precedence.
     pub fn objClassAttrAtRuntime(self: *Codegen, target: *Node, name: []const u8) bool {
         const t0 = self.typeOf(target) orelse return false;
         const t = if (t0.kind == .optional and t0.elem != null) t0.elem.? else t0;
         if (t.kind != .instance or t.is_class_ref or !self.m.classes.contains(t.class_name)) return false;
+        if (self.m.isClassAttrMutated(t.class_name, "__getattribute__")) return true;
+        // For a known instance struct field (`self.x`), ONLY a dynamically
+        // installed data descriptor (`property`, `__set__`/`__delete__`) can
+        // beat the instance's own field in Python's data model.
+        if (self.m.fieldType(t.class_name, name) != null) {
+            return self.m.isDataDescrMutated(t.class_name, name);
+        }
+        if (self.m.isMethodMutated(t.class_name, name, false, t.is_polymorphic)) return true;
+        if (self.m.isClassAttrMutated(t.class_name, "__getattr__")) return true;
         if (!self.classNsName(t.class_name, name)) return false;
         const owner = self.classVarOwner(target, name) orelse return false;
         return !std.mem.eql(u8, owner, t.class_name);
@@ -875,6 +885,7 @@ pub const Codegen = struct {
     /// `class_ns_names`), or any name, when a class of its MRO gets a store
     /// by a name known only then (`class_setattr_any`)?
     pub fn classNsName(self: *Codegen, cn: []const u8, name: []const u8) bool {
+        if (self.m.isClassAttrMutated(cn, name)) return true;
         if (self.m.class_ns_names.contains(name)) return true;
         if (self.m.class_setattr_any.count() == 0) return false;
         for (self.m.mro(cn)) |c| if (self.m.class_setattr_any.contains(c)) return true;

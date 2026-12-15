@@ -613,6 +613,34 @@ pub fn emitCall(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
             return;
         };
         if (self.typeOf(c.callee)) |ct| if (ct.kind == .instance and !ct.is_class_ref and
+            self.m.classes.contains(ct.class_name) and self.m.isClassAttrMutated(ct.class_name, "__call__"))
+        {
+            const wr: exceptions.RaiseWrap = if (self.cur_can_raise or self.cur_try_label != null)
+                try exceptions.raiseWrap(self)
+            else
+                .{ .prefix = "(", .suffix = " catch __zy_unhandled())" };
+            try self.w("{s}__zy_dyn_call_star_try(", .{wr.prefix});
+            try self.emitExpr(c.callee, scope);
+            try self.ws(", .{");
+            for (c.args, 0..) |a, i| {
+                if (i > 0) try self.ws(", ");
+                try self.emitExpr(a, scope);
+            }
+            try self.ws("}, ");
+            if (c.star_args) |sa| try self.emitExpr(sa, scope) else try self.ws("null");
+            try self.ws(", __zy_kwdict(.{");
+            for (c.kwargs, 0..) |kw, i| {
+                if (i > 0) try self.ws(", ");
+                try self.w(".{{ @as([]const u8, \"{s}\"), ZyAny.from(", .{kw.name});
+                try self.emitExpr(kw.value, scope);
+                try self.ws(") }");
+            }
+            try self.ws("}), ");
+            if (c.star_kwargs) |sk| try self.emitExpr(sk, scope) else try self.ws("null");
+            try self.w("){s}", .{wr.suffix});
+            return;
+        };
+        if (self.typeOf(c.callee)) |ct| if (ct.kind == .instance and !ct.is_class_ref and
             self.m.classMethod(ct.class_name, "__call__") != null)
         {
             const cm = try self.targetOf(node);
@@ -758,6 +786,64 @@ pub fn emitCall(self: *Codegen, node: *Node, scope: *Scope) CodegenError!void {
                 two_arg_from = incl_from;
                 two_arg_class = ot.class_name;
             };
+        }
+        // Dynamic super / unbound class method call (`Base.m(obj, ...)` or
+        // `super().m(...)`) when the target class or MRO has mutated `mname`:
+        {
+            const dyn_cls = two_arg_class orelse self.cur_self_class;
+            const dyn_after = two_arg_from orelse mono_classes.superFrom(c.callee.data.member.target) orelse self.cur_method_class orelse dyn_cls;
+            const is_incl = incl_from != null or mono_classes.superFrom(c.callee.data.member.target) != null;
+            const mutated_sup = (dyn_cls != null and self.m.classes.contains(dyn_cls.?) and self.m.isClassAttrMutated(dyn_cls.?, mname)) or
+                (dyn_after != null and self.m.classes.contains(dyn_after.?) and self.m.isClassAttrMutated(dyn_after.?, mname));
+            if (mutated_sup and dyn_cls != null and dyn_after != null) {
+                const dyn_raises = self.cur_can_raise or self.cur_try_label != null;
+                const dwr: exceptions.RaiseWrap = if (dyn_raises) try exceptions.raiseWrap(self) else .{};
+                const try_sfx: []const u8 = if (dyn_raises) "_try" else "";
+                if (is_incl and self.m.classes.contains(dyn_after.?)) {
+                    // `Base.m(obj, args)` -> look up `m` on `Base`'s MRO (`__zy_cls_call_method_dyn`)
+                    // passing `obj` as the first positional argument.
+                    try self.w("{s}__zy_cls_call_method_dyn{s}({s}, \"{s}\", .{{", .{ dwr.prefix, try_sfx, try self.sanitizeIdent(dyn_after.?), mname });
+                    if (sc.args.len == 2) try self.emitExpr(sc.args[1], scope) else try self.ws("self");
+                    for (c.args) |arg| {
+                        try self.ws(", ");
+                        try self.emitExpr(arg, scope);
+                    }
+                    try self.ws("}, ");
+                    if (c.star_args) |sa| try self.emitExpr(sa, scope) else try self.ws("null");
+                    try self.ws(", __zy_kwdict(.{");
+                    for (c.kwargs, 0..) |kw, i| {
+                        if (i > 0) try self.ws(", ");
+                        try self.w(".{{ @as([]const u8, \"{s}\"), ZyAny.from(", .{kw.name});
+                        try self.emitExpr(kw.value, scope);
+                        try self.ws(") }");
+                    }
+                    try self.ws("}), ");
+                    if (c.star_kwargs) |sk| try self.emitExpr(sk, scope) else try self.ws("null");
+                    try self.w("){s}", .{dwr.suffix});
+                    return;
+                }
+                // `super().m(args)` / `super(Sub, obj).m(args)` strictly after `dyn_after`.
+                try self.w("{s}__zy_prog_super_call_dyn{s}(", .{ dwr.prefix, try_sfx });
+                if (sc.args.len == 2) try self.emitExpr(sc.args[1], scope) else try self.ws("self");
+                try self.w(", \"{s}\", false, \"{s}\", .{{", .{ dyn_after.?, mname });
+                for (c.args, 0..) |arg, i| {
+                    if (i > 0) try self.ws(", ");
+                    try self.emitExpr(arg, scope);
+                }
+                try self.ws("}, ");
+                if (c.star_args) |sa| try self.emitExpr(sa, scope) else try self.ws("null");
+                try self.ws(", __zy_kwdict(.{");
+                for (c.kwargs, 0..) |kw, i| {
+                    if (i > 0) try self.ws(", ");
+                    try self.w(".{{ @as([]const u8, \"{s}\"), ZyAny.from(", .{kw.name});
+                    try self.emitExpr(kw.value, scope);
+                    try self.ws(") }");
+                }
+                try self.ws("}), ");
+                if (c.star_kwargs) |sk| try self.emitExpr(sk, scope) else try self.ws("null");
+                try self.w("){s}", .{dwr.suffix});
+                return;
+            }
         }
         // `super("Base", obj).m(args)` with `obj` of the class or any of its
         // subclasses (a value of a hierarchy, its variable's type where it
