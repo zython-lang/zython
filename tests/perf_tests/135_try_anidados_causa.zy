@@ -1,0 +1,39 @@
+# try anidados en la misma función (la excepción no tratada va al try de
+# fuera), raise ... from con e.__cause__, finally con continue.
+def f():
+    try:
+        try:
+            raise KeyError("k")
+        except ValueError:
+            print("no")
+        print("after inner")
+    except KeyError as e:
+        print("outer got", e)
+    return "done"
+print(f())
+try:
+    try:
+        x = 1 / 0
+    except ZeroDivisionError as e:
+        raise ValueError("bad") from e
+except ValueError as e:
+    print(e, type(e.__cause__).__name__)
+try:
+    try:
+        1 / 0
+    except ZeroDivisionError as e:
+        raise ValueError("bad2") from e
+except ValueError as e:
+    print(e)
+def g():
+    for i in range(3):
+        try:
+            if i == 1:
+                raise IndexError(i)
+        except IndexError:
+            print("caught", i)
+            continue
+        finally:
+            print("fin", i)
+    return "g"
+print(g())

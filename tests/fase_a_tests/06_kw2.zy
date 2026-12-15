@@ -1,0 +1,9 @@
+def f(*args, **kwargs):
+    return len(args) + len(kwargs)
+def g(a, b, c):
+    return a - b - c
+def main():
+    print(f(1, 2, x=3))
+    print(g(c=1, b=2, a=10))
+    args = [10, 2]
+    print(g(*args, c=1))

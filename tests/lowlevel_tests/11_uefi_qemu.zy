@@ -1,0 +1,14 @@
+# Boots in QEMU with OVMF (UEFI firmware): the console text after the firmware
+# starts the application. Skipped when QEMU or OVMF are not installed.
+import bare.boot as boot
+
+def fib(n: int) -> int:
+    a = 0
+    b = 1
+    for i in range(n):
+        a, b = b, a + b
+    return a
+
+boot.uefi_print("Hello from Zython on UEFI\n")
+boot.uefi_print("fib(30) = ")
+boot.uefi_print("ok\n" if fib(30) == 832040 else "wrong\n")

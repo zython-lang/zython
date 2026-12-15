@@ -1,0 +1,30 @@
+# Un parametro que recibe None en una llamada y un objeto en otra: las dos
+# convergen en la misma especializacion ?Nodo. Y un parametro al que el
+# cuerpo le asigna algo opcional pasa a serlo (recorrer hasta el final).
+class N:
+    def __init__(self, v):
+        self.v = v
+        self.sig = None
+
+
+def suma(n):
+    total = 0
+    while n is not None:
+        total += n.v
+        n = n.sig
+    return total
+
+
+def primero(n):
+    if n is None:
+        return -1
+    return n.v
+
+
+def main():
+    a = N(1)
+    a.sig = N(2)
+    print(suma(a), primero(a), primero(None))
+
+
+main()

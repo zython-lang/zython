@@ -1,0 +1,22 @@
+# Productos que pasan de 64 bits reducidos con % o // entre un literal:
+# en i128 (escalar y SPMD) en vez de caer a enteros grandes.
+
+
+
+def suma(n):
+    s = 0
+    for i in range(n):
+        s += (i * i * i) % 1000000007
+    return s
+
+
+def mezcla(n):
+    t = 0
+    for i in range(n):
+        for j in range(100):
+            t += (i * j * (i + j)) // 7 % 1000
+    return t
+
+
+print(suma(200000))
+print(mezcla(2000))

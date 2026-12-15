@@ -1,0 +1,87 @@
+# Que se libera y que no: cada caso saca el contenedor de la iteracion de
+# una forma distinta. Si el compilador liberase de mas, la salida cambiaria.
+#
+# Las dos lineas de abajo fijan la decision del compilador, no solo la salida:
+# un test que solo mira la salida puede pasar sin ejercitar su caso.
+# no_free: xs, ys, fila, got
+# yes_free: nest, d, s, cut, cp
+
+
+def keep(v):
+    return v
+
+
+def main():
+    # 1. alias directo: no debe liberarse
+    saved = []
+    for i in range(3):
+        xs = [i, i * 2]
+        ys = xs
+        saved.append(ys)
+    print(saved)
+
+    # 2. el contenedor entra en otro contenedor. Nombre propio a proposito: si
+    # se reusa un nombre de otro bucle, el compilador lo salta por otra razon y
+    # el caso deja de comprobar lo que dice comprobar.
+    box = []
+    for i in range(3):
+        fila = []
+        fila.append(i)
+        fila.append(i * 2)
+        box.append(fila)
+    print(box)
+
+    # 3. pasado a una funcion que lo devuelve
+    for i in range(3):
+        xs = [i, i + 1]
+        got = keep(xs)
+        print(got)
+
+    # 4. elemento anidado guardado fuera
+    inner_keep = []
+    for i in range(3):
+        nest = [[i], [i + 1]]
+        inner_keep.append(nest[0])
+    print(inner_keep)
+
+    # 5. dict y set locales, sin escape
+    total = 0
+    for i in range(3):
+        d = {i: i * 2}
+        s = {i, i + 1}
+        total += d[i] + len(s)
+    print(total)
+
+    # 6. mutado y leido, sin escape
+    acc = 0
+    for i in range(4):
+        xs = [i]
+        xs.append(i * 3)
+        xs[0] = xs[0] + 1
+        for v in xs:
+            acc += v
+    print(acc)
+
+    # 7. slice y copy
+    base = [1, 2, 3, 4]
+    n = 0
+    for i in range(3):
+        cut = base[1:3]
+        cp = base.copy()
+        cp[0] = 99
+        n += len(cut) + cp[0]
+    print(n, base)
+
+    # 8. devuelto desde dentro de un if
+    print(first_pair(5))
+
+
+def first_pair(n):
+    for i in range(n):
+        xs = [i, i + 1]
+        if i == 2:
+            return xs
+    return [-1]
+
+
+main()

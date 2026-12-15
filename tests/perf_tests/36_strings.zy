@@ -1,0 +1,25 @@
+# Metodos de string: plantillas, alineado, split/join, busquedas.
+# Texto: metodos de string, plantillas y alineado.
+def plantilla(texto, datos):
+    out = texto
+    for clave in datos:
+        out = out.replace("{" + clave + "}", datos[clave])
+    return out
+
+
+def main():
+    d = {"nombre": "Ana", "ciudad": "Vigo"}
+    print(plantilla("Hola {nombre}, de {ciudad}.", d))
+
+    filas = [("manzana", 3), ("pera", 12), ("kiwi", 7)]
+    for nombre, n in filas:
+        print(nombre.ljust(10, ".") + str(n).rjust(4))
+
+    s = "  Hola, Mundo  "
+    print("[" + s.strip() + "]", s.strip().lower(), s.count("o"))
+    print("a,b,,c".split(","), "-".join(["x", "y", "z"]))
+    print("abc".startswith("ab"), "abc".endswith("z"), "hola".find("la"))
+    print("42".zfill(5), "Hola".upper(), "ABC".isupper())
+
+
+main()

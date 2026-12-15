@@ -1,0 +1,17 @@
+# maxrss_kb: 8000
+# dict y set locales por vuelta, mas una comprehension y una copia.
+
+
+def main():
+    base = [1, 2, 3, 4, 5]
+    total = 0
+    for i in range(300000):
+        d = {i: i * 2}
+        s = {i, i + 1}
+        squares = [v * v for v in base]
+        cp = base.copy()
+        total += d[i] + len(s) + squares[4] + cp[0]
+    print(total)
+
+
+main()

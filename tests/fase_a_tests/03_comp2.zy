@@ -1,0 +1,5 @@
+def main():
+    g = sum(x for x in range(5) if x > 1)
+    print(g)
+    n = [y for row in [[1, 2], [3, 4]] for y in row]
+    print(n)

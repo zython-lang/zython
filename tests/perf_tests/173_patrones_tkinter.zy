@@ -1,0 +1,144 @@
+# Patterns of real libraries (tkinter's own code): a closure over a name
+# bound later in its block, a bound method as a condition, super() with
+# arguments of other classes, chained aliases in a class body, `return *xs`,
+# a method that __getattr__ gives, getattr with a default, exec of an
+# import, attributes a built-in module did not have, the traceback module.
+import sys
+import traceback
+
+
+class Reg:
+    def __init__(self):
+        self.reg = {}
+
+    def _register(self, f):
+        n = "cb%d" % len(self.reg)
+        self.reg[n] = f
+        return n
+
+    def deletecommand(self, n):
+        del self.reg[n]
+
+    def after(self, ms, func=None, *args):
+        if func is None:
+            return None
+        else:
+            def callit():
+                try:
+                    func(*args)
+                finally:
+                    self.deletecommand(name)
+            name = self._register(callit)
+            return name
+
+
+r = Reg()
+n = r.after(1, print, "called", 1)
+r.reg[n]()
+print(n, len(r.reg))
+
+
+def apply(v, conv=None):
+    if conv:
+        v = conv(v)
+    return v
+
+
+class W:
+    def _conv(self, x):
+        return x * 2
+
+    def run(self):
+        return apply(3, self._conv), apply(4), apply(5, str)
+
+
+print(W().run())
+
+
+class Base:
+    def __init__(self, master, name):
+        self.master = master
+        self.name = name
+
+    def path(self):
+        m = self.master
+        return (m.path() + "." if isinstance(m, Base) else "") + self.name
+
+
+class Root:
+    pass
+
+
+class Menu(Base):
+    def __init__(self, master=None, name="m"):
+        super().__init__(master, name)
+
+
+bar = Menu(Root(), "bar")
+print(Menu(bar, "file").path())
+
+
+class Misc:
+    def pack_propagate(self, flag=None):
+        return "prop", flag
+
+
+class Pack:
+    propagate = pack_propagate = Misc.pack_propagate
+
+
+class Widget(Pack, Misc):
+    pass
+
+
+print(Widget().propagate(1), Widget().pack_propagate(2))
+
+
+def specs(xs, o):
+    return *xs, o
+
+
+print(specs(["a", "b"], "o"), specs((), 1))
+
+
+class App:
+    def call(self, *a):
+        return ("app", a)
+
+
+class Tk:
+    def __init__(self):
+        self.tk = App()
+
+    def __getattr__(self, attr):
+        return getattr(self.tk, attr)
+
+
+default_root = None
+
+
+def use(root=None):
+    if root is None:
+        root = default_root
+    tk = getattr(root, "tk", root)
+    return tk.call("font", 1)
+
+
+default_root = Tk()
+print(use(), default_root.call("x"))
+
+ns = {"self": 1}
+exec("from traceback import *", ns)
+sys.last_marker = 42
+print(sys.last_marker)
+
+
+def inner(x):
+    return 10 / x
+
+
+try:
+    inner(0)
+except ZeroDivisionError as e:
+    print(traceback.format_exception_only(e))
+    print(traceback.format_exc().splitlines()[-1])

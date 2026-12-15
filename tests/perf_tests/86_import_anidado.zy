@@ -1,0 +1,21 @@
+# `import` dentro de una función, un método, un `if` y un `try`.
+def raiz(x: float) -> float:
+    import math
+    return math.sqrt(x)
+
+
+class C:
+    def ahora(self) -> bool:
+        from time import perf_counter
+        return perf_counter() > 0
+
+
+if __name__ == "__main__":
+    import sys
+    from os import path as p
+    print(raiz(16.0), C().ahora(), len(sys.argv), p.basename("/a/b.txt"))
+    try:
+        import json
+        print(json.dumps([1, 2]))
+    except ImportError:
+        print("sin json")

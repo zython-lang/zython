@@ -1,0 +1,41 @@
+# Los cinco fallos de inferencia que arreglamos: nombre de bucle que choca con
+# un local, lista vacia llenada con el resultado de una funcion, return de una
+# lista vacia junto a otra con tipo, y llenar una lista vacia con append.
+
+
+def make(n):
+    return [n, n + 1]
+
+
+def first(n):
+    for i in range(n):
+        if i == 1:
+            return [i, i]
+    return []
+
+
+def main():
+    p = [1]
+    items = [[2], [3]]
+    for p in items:
+        print(p)
+    print(p)
+
+    out = []
+    for i in range(3):
+        out.append(make(i))
+    print(out)
+
+    print(first(3), first(0))
+
+    acc = 0
+    for i in range(3):
+        xs = []
+        xs.append(i)
+        xs.append(i * 2)
+        for v in xs:
+            acc += v
+    print(acc)
+
+
+main()

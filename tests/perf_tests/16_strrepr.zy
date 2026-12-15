@@ -1,0 +1,25 @@
+class S:
+    def __init__(self, v):
+        self.v = v
+    def __str__(self):
+        return "S<" + str(self.v) + ">"
+    def __repr__(self):
+        return "S(" + str(self.v) + ")"
+
+class OnlyRepr:
+    def __init__(self, v):
+        self.v = v
+    def __repr__(self):
+        return "OR(" + str(self.v) + ")"
+
+def main():
+    s = S(1)
+    print(s)
+    print([s, S(2)])
+    print(str(s), repr(s))
+    o = OnlyRepr(3)
+    print(o, [o])
+    print(repr("x"), str("x"))
+    print([[1, 2], [3]])
+    print({"a": (1, 2)})
+main()

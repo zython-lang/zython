@@ -1,0 +1,65 @@
+# The minimal kernel on aarch64 (QEMU virt, UEFI firmware): PL011 serial, GICv2,
+# the virtual timer (PPI 27) through a vector table set in VBAR_EL1.
+from zython.lowlevel import Ptr, u64, asm
+import bare.cpu as cpu
+import bare.irq as irq
+import bare.mem as mem
+
+UART = 0x09000000
+GICD = 0x08000000
+GICC = 0x08010000
+
+
+def putc(c: int):
+    while mem.read32(UART + 0x18) & 0x20 != 0:
+        cpu.pause()
+    mem.write32(UART, c)
+
+
+def puts(s: str):
+    for ch in s:
+        putc(ord(ch))
+
+
+def put_int(n: int):
+    if n >= 10:
+        put_int(n // 10)
+    putc(48 + n % 10)
+
+
+ticks = 0
+interval = 0
+
+
+@irq.handler
+def on_irq(frame: Ptr[u64]):
+    global ticks
+    iar = mem.read32(GICC + 0x0C)
+    if iar & 0x3FF == 27:
+        ticks += 1
+        asm("msr cntv_tval_el0, %[t]", t=interval)
+    mem.write32(GICC + 0x10, iar)
+
+
+cpu.cli()
+puts("zython kernel: serial up\n")
+interval = asm[u64]("mrs %[ret], cntfrq_el0") // 100
+asm("msr vbar_el1, %[v]\n isb", v=irq.address(on_irq))
+mem.write32(GICD, 1)
+mem.write32(GICD + 0x100, 1 << 27)
+mem.write8(GICD + 0x400 + 27, 0)
+mem.write32(GICC + 4, 0xFF)
+mem.write32(GICC, 1)
+asm("msr cntv_tval_el0, %[t]\n msr cntv_ctl_el0, %[c]\n isb", t=interval, c=1)
+cpu.sti()
+seen = 0
+while seen < 3:
+    cpu.wait()
+    if ticks >= (seen + 1) * 10:
+        seen += 1
+        puts("tick ")
+        put_int(seen)
+        puts("\n")
+cpu.cli()
+puts("timer interrupts: ok\n")
+cpu.halt()

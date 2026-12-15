@@ -1,0 +1,26 @@
+# A parameter bound again inside a with block (io.BufferedReader.seek).
+import threading
+
+
+class B:
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._buf = b"abc"
+        self._p = 1
+
+    def seek(self, pos, whence=0):
+        with self._lock:
+            if whence == 1:
+                pos -= len(self._buf) - self._p
+            pos = max(pos, 0)
+            return pos
+
+    def trunc(self, pos=None):
+        with self._lock:
+            if pos is None:
+                pos = 7
+            return pos
+
+
+b = B()
+print(b.seek(5, 1), b.seek(-3), b.trunc(), b.trunc(2))

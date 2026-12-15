@@ -1,0 +1,9 @@
+launch True
+bps [{'verified': True, 'line': 3}]
+stack [('area', 3), ('main', 8), ('<module>', 11)]
+vars [('w', '0'), ('h', '2'), ('s', '0')]
+eval True 11
+after next [('main', 8), ('<module>', 11)]
+exit 0
+adapter 0
+output 'total 6\n'

@@ -1,0 +1,10 @@
+window+gfx2d: True
+gfx_xform_filter: True
+font: True
+ui: True
+textbuf: True
+img_codecs: True
+audio_codecs: True
+audio_mixer: True
+gameloop: True
+spsc_queue: True

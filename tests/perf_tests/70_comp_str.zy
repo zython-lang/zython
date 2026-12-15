@@ -1,0 +1,12 @@
+# Comprehensions sobre un texto: cada vuelta es un carácter (un texto de uno),
+# no un byte, también con caracteres de varios bytes.
+s = "hé!"
+print([ord(c) for c in s])
+print([ord(c) for c in "hé!"])
+print([c for c in "ab"])
+t = [c + c for c in "xy"]
+print(t)
+print({c for c in "aab"} == {"a", "b"})
+print({c: ord(c) for c in "ñu"})
+print(sum(ord(c) for c in "abc"))
+print(["".join([c for c in w]) for w in ["hi", "yo"]])

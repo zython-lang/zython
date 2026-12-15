@@ -1,0 +1,54 @@
+import gpu
+
+@gpu.kernel
+def k(x):
+    print(x[0])
+
+k([1, 2], grid=1, block=1)
+# ---
+import gpu
+import math
+
+@gpu.kernel
+def k(x):
+    y = [1, 2]
+    x[0] = 1.0
+
+k(math.zeros(4), grid=1, block=1)
+# ---
+import gpu
+import math
+
+@gpu.kernel
+def k(x):
+    x[0, 1] = 1.0
+
+k(math.zeros(4), grid=1, block=1)
+# ---
+import gpu
+import math
+
+@gpu.kernel
+def k(x):
+    return 5
+
+k(math.zeros(4), grid=1, block=1)
+# ---
+import gpu
+import math
+
+@gpu.kernel
+def k(x):
+    x[0] = 1.0
+
+k(math.zeros(4))
+# ---
+import gpu
+import math
+
+@gpu.kernel
+def k(x, n):
+    for i in [1, 2]:
+        x[i] = n
+
+k(math.zeros(4), 2, grid=1, block=1)

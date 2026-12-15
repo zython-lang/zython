@@ -1,0 +1,30 @@
+# A base chosen when the class is made, with `object` as the fallback a
+# module uses when a library is missing (`tk.Tk if HAS_TK else object`): the
+# class is the one on the real base, with its fields and class attributes.
+import sys
+
+HAS = len(sys.argv) < 10
+
+
+class Base:
+    _last_ids = None
+
+    def __init__(self):
+        self.children = {}
+
+    def add(self, name):
+        if self._last_ids is None:
+            self._last_ids = {}
+        self._last_ids[name] = len(self.children)
+        self.children[name] = True
+
+
+class App(Base if HAS else object):
+    def __init__(self):
+        super().__init__()
+        self.add("frame")
+        self.add("label")
+
+
+a = App()
+print(sorted(a.children), a._last_ids, App._last_ids, isinstance(a, Base))

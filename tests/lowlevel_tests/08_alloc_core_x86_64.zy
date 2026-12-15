@@ -1,0 +1,44 @@
+# bare.alloc in Zython Core: Arena, Pages, Slab over a static region; heap_used.
+from zython.lowlevel import asm, Ptr, u8, i64
+from bare.alloc import Arena, Pages, Slab, heap_used
+
+def sys_write(fd: int, buf: Ptr[u8], n: int) -> int:
+    return asm[i64]("syscall", out="={rax}", nr=("{rax}", 1), a=("{rdi}", fd), b=("{rsi}", buf), c=("{rdx}", n), clobbers="rcx,r11,memory")
+
+def put_int(v: int):
+    buf = Ptr[u8].stack(24)
+    i = 23
+    buf[i] = 10
+    if v == 0:
+        i -= 1
+        buf[i] = 48
+    while v > 0:
+        i -= 1
+        buf[i] = 48 + v % 10
+        v = v // 10
+    sys_write(1, buf + i, 24 - i)
+
+region = Ptr[u8].static(65536)
+base = region.address()
+a = Arena(base, 1024)
+x = a.alloc(10)
+y = a.alloc(16, 16)
+put_int(x - base)
+put_int(y - base)
+put_int(a.free_bytes())
+p = Pages(base + 4096, 8, 4096)
+p1 = p.alloc_page()
+p2 = p.alloc_page()
+p.free_page(p1)
+p3 = p.alloc_page()
+put_int((p2 - p1) // 4096)
+put_int(1 if p3 == p1 else 0)
+s = Slab(base + 40960, 256, 24)
+o1 = s.alloc()
+o2 = s.alloc()
+s.free(o1)
+o3 = s.alloc()
+put_int(o2 - o1)
+put_int(1 if o3 == o1 else 0)
+put_int(1 if heap_used() > 0 else 0)
+asm("syscall", nr=("{rax}", 60), a=("{rdi}", 0), clobbers="rcx,r11,memory")

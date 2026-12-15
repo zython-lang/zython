@@ -1,0 +1,78 @@
+# zython.lowlevel: typed pointers (Ptr[T]), sizeof, prefetch, stack arrays.
+# Under CPython it runs on the reference implementation in tests/pyref.
+from zython.lowlevel import Ptr, sizeof, prefetch, u8, i16, i32, u32, f32
+
+
+def fill(p: Ptr[float], n: int, v: float):
+    for i in range(n):
+        p[i] = v * i
+
+
+def total(p: Ptr[float], n: int) -> float:
+    s = 0.0
+    for i in range(n):
+        s += p[i]
+    return s
+
+
+class Buf:
+    def __init__(self, n: int):
+        self.n = n
+        self.data = Ptr[i32](n)
+
+    def put(self, i: int, v: int):
+        self.data[i] = v
+
+    def sum(self) -> int:
+        t = 0
+        for i in range(self.n):
+            t += self.data[i]
+        return t
+
+
+def squares() -> int:
+    buf = Ptr[i32].stack(16)
+    for i in range(16):
+        buf[i] = i * i
+    t = 0
+    for i in range(16):
+        t += buf[i]
+    return t
+
+
+p = Ptr[int](10)
+for i in range(10):
+    p[i] = i * i
+print(p[3], p[9], sizeof(int), sizeof(u8), sizeof(f32), sizeof(i16))
+q = p + 2
+print(q[0], q[1], q - p, (q - 1)[0])
+b = Ptr[u8](p)
+print(b[0], b[8], b[16])
+acc = 0
+for i in range(10):
+    prefetch(p + i)
+    acc += p[i]
+print(acc, p == p, p == q, p != q)
+
+f = Ptr[float](5)
+fill(f, 5, 0.5)
+print(total(f, 5))
+
+bf = Buf(4)
+for i in range(4):
+    bf.put(i, i - 10)
+print(bf.sum())
+bf.data[0] = 2**40 + 7
+print(bf.data[0])
+bf.data[1] = -1
+print(Ptr[u32](bf.data)[1])
+
+n = Ptr[u8]()
+if not n:
+    print("null", n.address())
+if p:
+    print("set")
+print(squares(), squares())
+p.free()
+f.free()
+bf.data.free()

@@ -1,0 +1,26 @@
+# bare.cap: capabilities minted in an unsafe module, narrowed with derive()
+# (rights can only be dropped), checked with has() and same().
+from zython.lowlevel import asm, Ptr, u8, i64
+from bare.cap import mint
+
+READ = 1
+WRITE = 2
+MAP = 4
+
+def put(s: str):
+    asm[i64]("syscall", out="={rax}", nr=("{rax}", 1), a=("{rdi}", 1), b=("{rsi}", Ptr[u8](s)), c=("{rdx}", len(s)), clobbers="rcx,r11,memory")
+
+def check(ok: bool):
+    put("yes\n" if ok else "no\n")
+
+def use(c: 'Cap') -> bool:
+    return c.has(WRITE)
+
+full = mint(42, READ | WRITE | MAP)
+ro = full.derive(READ)
+check(use(full))
+check(use(ro))
+check(ro.has(READ))
+check(ro.derive(READ | WRITE).has(WRITE))
+check(ro.same(full))
+asm("syscall", nr=("{rax}", 60), a=("{rdi}", 0), clobbers="rcx,r11,memory")

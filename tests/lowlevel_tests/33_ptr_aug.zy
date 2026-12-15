@@ -1,0 +1,21 @@
+# p[i] op= v on a Ptr of a machine integer type, with an i64 value.
+from zython.lowlevel import Ptr, i64, u32
+
+
+def f(n: i64) -> i64:
+    m = Ptr[u32].stack(4)
+    t: i64 = 0
+    for j in range(n):
+        s: i64 = j & 3
+        bit: i64 = 1 << j
+        m[s] |= bit
+        m[s] ^= 1
+        m[s] &= 0xFFFF
+        m[s] <<= 1
+        m[s] >>= 1
+        m[s] += bit
+        t += m[s]
+    return t
+
+
+print(f(10))

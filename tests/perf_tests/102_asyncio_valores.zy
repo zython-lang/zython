@@ -1,0 +1,24 @@
+# asyncio: corrutinas como valores (lista de corrutinas, gather(*tareas)),
+# create_task y await de una corrutina guardada.
+import asyncio
+
+
+async def fetch(i: int) -> int:
+    await asyncio.sleep(0.001 * (5 - i))
+    print("fetch", i)
+    return i * i
+
+
+async def main():
+    tareas = [fetch(i) for i in range(5)]
+    rs = await asyncio.gather(*tareas)
+    print(rs)
+    t = asyncio.create_task(fetch(7))
+    c = fetch(2)
+    print("antes")
+    v = await c
+    print("c", v)
+    print("t", await t)
+
+
+asyncio.run(main())

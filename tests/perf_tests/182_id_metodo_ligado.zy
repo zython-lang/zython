@@ -1,0 +1,24 @@
+# id() of a bound method is the same while it lives, and different for the
+# methods of objects alive together (tkinter names its callbacks by it).
+class CW:
+    def __init__(self, v):
+        self.v = v
+
+    def __call__(self):
+        return self.v
+
+
+ws = [CW(i) for i in range(5)]
+fs = [w.__call__ for w in ws]
+ids = [id(f) for f in fs]
+print(len(set(ids)) == 5)
+a = CW(1).__call__
+b = CW(2).__call__
+print(id(a) != id(b), id(a) == id(a))
+names = set()
+keep = []
+for i in range(50):
+    f = CW(i).__call__
+    keep.append(f)
+    names.add(repr(id(f)))
+print(len(names))

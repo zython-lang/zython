@@ -1,0 +1,32 @@
+def ops(n):
+    xs = []
+    for i in range(n):
+        xs.append((i * 7919) % 1000003)
+    xs.sort()
+    ys = []
+    for i in range(n):
+        ys.append(xs[i] % 97)
+    xs[0] = xs[1]
+    xs[2] = 5
+    t = 0
+    for i in range(n):
+        if xs[i] > 500000:
+            t += 1
+    m = xs[n // 2]
+    print(xs[0], xs[1], xs[2], xs[-1], len(xs))
+    print(ys[3] + ys[4], m, t)
+    zs = [1, 2, 3]
+    zs.append(zs[0] * 10)
+    zs.reverse()
+    print(zs[0], zs[1] + zs[2], zs.pop(), len(zs))
+    return xs[n - 1] + 1
+
+def big_vals():
+    xs = [9223372036854775807, 1]
+    return xs[0] + xs[1]
+
+def main():
+    print(ops(1000))
+    print(big_vals())
+
+main()

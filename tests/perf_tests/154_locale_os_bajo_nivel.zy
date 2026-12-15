@@ -1,0 +1,25 @@
+import locale
+print(locale.setlocale(locale.LC_ALL, "C"))
+print(locale.setlocale(locale.LC_NUMERIC), locale.getlocale(locale.LC_TIME))
+print(locale.setlocale(locale.LC_ALL, ("en_US", "UTF-8")))
+print(locale.getlocale(locale.LC_CTYPE), locale.normalize("en_US.utf8"))
+print(locale.localeconv()["decimal_point"], locale.format_string("%.2f", 3.14159), locale.atoi("42"))
+print(locale.strcoll("a", "b") < 0, locale.strcoll("b", "b"))
+locale.setlocale(locale.LC_ALL, "C")
+import os, tempfile
+d = tempfile.mkdtemp()
+p = os.path.join(d, "f.txt")
+fd = os.open(p, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o644)
+print(os.write(fd, b"hello"))
+os.close(fd)
+fd = os.open(p, os.O_RDONLY)
+print(os.read(fd, 3), os.fstat(fd).st_size)
+os.close(fd)
+os.chmod(p, 0o600)
+print(oct(os.stat(p).st_mode & 0o777))
+os.unlink(p)
+print(os.path.exists(p), callable(os.unlink))
+try:
+    os.open(os.path.join(d, "nope"), os.O_RDONLY)
+except FileNotFoundError as e:
+    print("FNF", e.errno)

@@ -1,0 +1,30 @@
+def f(n):
+    c = 0
+    for i in range(n):
+        if 2 * i + 1 > 7:
+            c += 1
+        if i * i > 10:
+            c += 100
+    return c
+
+def g(n):
+    c = 0
+    for i in range(-n, n):
+        c += i % -3
+        c += i // -3
+    return c
+
+def h(n):
+    s = 0
+    for i in range(n - 5, n):
+        if i * i > 0:
+            s += 1
+    return s
+
+def main():
+    print(f(10))
+    print(g(10))
+    print(h(4000000000))
+    print(h(9223372036854775807))
+
+main()

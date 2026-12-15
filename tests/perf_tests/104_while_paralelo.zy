@@ -1,0 +1,53 @@
+# `while` contado (`i = a; while i < n: ...; i += k`) por la ruta paralela:
+# el contador queda con su valor final, como en Python, en todos los casos.
+def armonica(n: int) -> float:
+    s = 0.0
+    i = 0
+    while i < n:
+        s += 1.0 / (i + 1)
+        i += 1
+    return s
+
+
+def pasos(a: int, b: int, k: int) -> tuple[int, int]:
+    t = 0
+    i = a
+    while i < b:
+        t += i * i
+        i += k
+    return i, t
+
+
+def baja(a: int, b: int) -> tuple[int, int]:
+    t = 0
+    j = a
+    while j > b:
+        t += j
+        j -= 3
+    return j, t
+
+
+def hasta(n: int) -> int:
+    t = 0
+    i = 1
+    while i <= n:
+        t += i
+        i += 1
+    return i + t
+
+
+print(round(armonica(1_000_000), 9))
+print(pasos(0, 100_000, 7))
+print(pasos(10, 5, 2))
+print(pasos(5, 6, 10))
+print(baja(1000, -7))
+print(baja(0, 0))
+print(hasta(100_000))
+try:
+    s = 0.0
+    i = -3
+    while i < 5:
+        s += 1.0 / i
+        i += 1
+except ZeroDivisionError as e:
+    print("ZeroDivisionError", e, i)

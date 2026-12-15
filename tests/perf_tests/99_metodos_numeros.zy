@@ -1,0 +1,13 @@
+# Métodos de los números: bit_length, bit_count, is_integer, hex, fromhex,
+# as_integer_ratio, conjugate.
+n = 255
+print(n.bit_length(), (-1000).bit_length(), (2**100 + 7).bit_length(), n.bit_count(), (2**70 - 1).bit_count())
+x = 3.0
+print(x.is_integer(), (2.5).is_integer(), x.hex(), (-0.1).hex(), (0.0).hex(), (5e-324).hex(), (1e300).hex())
+print(float.fromhex("0x1.8p1"), float.fromhex("-0x1p-2"), float.fromhex(x.hex()), float.fromhex("ff"))
+print((0.75).as_integer_ratio(), (1e20).as_integer_ratio(), (0.1).as_integer_ratio(), n.as_integer_ratio())
+print(n.conjugate(), (2.5).conjugate(), n.is_integer())
+try:
+    float.fromhex("zz")
+except ValueError as e:
+    print("ValueError", e)

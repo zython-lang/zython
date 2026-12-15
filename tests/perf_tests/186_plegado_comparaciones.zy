@@ -1,0 +1,73 @@
+# Integer arithmetic on literals folded as CPython folds it (range bounds,
+# shifts, powers, signs of % and //), and comparisons and shifts of machine
+# integers read from typed pointers, exact.
+from zython.lowlevel import Ptr, i32, i64, u32, u64
+
+
+def bounds():
+    out = []
+    for hi in range(12, (4) - 1, -1):
+        out.append((8 << 20) | (hi + 2))
+    print(out[0], out[-1], len(out))
+    print(7 % -2, -7 % 2, -7 // 2, 7 // -2, 2 ** 10, 2 ** 62, 1 << 62, 1 << 63, (1 << 64) - 1)
+    print(3 - 5, -(2 * 3), 10 - 2 * 3 ** 2, (5 ^ 3) & 6 | 8)
+
+
+def compare(cnt: Ptr[i32], masks: Ptr[u32], wide: Ptr[u64]):
+    found = -1
+    for s in range(4):
+        if cnt[s] >= 5:
+            found = s
+            break
+    fm: i64 = masks[found]
+    hits = []
+    for hi in range(12, 3, -1):
+        st: i64 = 31 << (hi - 4)
+        if (fm & st) == st:
+            hits.append(hi)
+    print(found, hits, wide[0] > 9223372036854775807, wide[0] == 18446744073709551615, wide[1] < -1)
+    print(wide[0] >> 3, wide[0] << 2, (wide[1] << 60) >> 61, cnt[0] - masks[1] < 0)
+
+
+c = Ptr[i32].stack(4)
+c[0] = 2
+c[1] = 1
+c[2] = 6
+c[3] = 0
+m = Ptr[u32].stack(4)
+m[1] = 4294967295
+m[2] = 0b1111100000000
+w = Ptr[u64].stack(2)
+w[0] = 18446744073709551615
+w[1] = 12345
+bounds()
+compare(c, m, w)
+
+
+def bitwise_comps(n):
+    t = bytes((x ^ 0x5C) for x in range(256))
+    a = [x ^ 3 for x in range(n)]
+    b = [(x & 7) | 8 for x in range(-n, n)]
+    print(t[:4], len(t), a[-3:], b[:5], sum(x ^ (x >> 1) for x in range(n)))
+
+
+bitwise_comps(20)
+
+
+def masks(fm: i64, cnt: Ptr[i32]) -> i64:
+    # A mask's bits tested for truth, and machine counters stepped with
+    # `+=`/`-=`.
+    picked: i64 = 0
+    score: i64 = 0
+    r: i64 = 12
+    while r >= 0 and picked < 5:
+        if fm & (1 << r):
+            score = (score << 4) | (r + 2)
+            picked += 1
+        if cnt[r % 4] > 0:
+            score -= 1
+        r -= 1
+    return score
+
+
+print(masks(0b1011001110101, c), masks(0, c), masks(-1, c))

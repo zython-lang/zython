@@ -1,0 +1,41 @@
+# Excepciones propias con jerarquia, finally que se ejecuta aunque el try
+# haga return, y captura por la clase base.
+# Excepciones: propias, jerarquia, finally y re-lanzado.
+class ErrorDeDatos(Exception):
+    pass
+
+
+class ErrorVacio(ErrorDeDatos):
+    pass
+
+
+def parsear(texto):
+    if texto == "":
+        raise ErrorVacio("vacio")
+    if not texto.isdigit():
+        raise ErrorDeDatos("no numerico: " + texto)
+    return int(texto)
+
+
+def seguro(texto):
+    try:
+        return parsear(texto)
+    except ErrorVacio:
+        return -1
+    except ErrorDeDatos as e:
+        print("error:", e)
+        return -2
+    finally:
+        print("intento", texto)
+
+
+def main():
+    for t in ["42", "", "abc"]:
+        print(seguro(t))
+    try:
+        parsear("x")
+    except Exception as e:
+        print("capturado como Exception:", e)
+
+
+main()

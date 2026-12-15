@@ -1,0 +1,64 @@
+# Los `i += 1` / `j -= 1` bajo `while i < j` y el `i + 1` de un
+# `for i in range(...)` de paso 1 van sin comprobar desbordamiento en el
+# clon i64; en los bordes (2**63 - 1) el resultado tiene que ser el de Python.
+def dos_punteros(n: int) -> int:
+    xs = list(range(n))
+    i = 0
+    j = n - 1
+    while i < j:
+        t = xs[i]
+        xs[i] = xs[j]
+        xs[j] = t
+        i += 1
+        j -= 1
+    return xs[0] * 1000 + xs[n - 1]
+
+
+def cerca_del_limite(a: int, b: int) -> int:
+    pasos = 0
+    while a < b:
+        a += 1
+        pasos += 1
+    return a + pasos
+
+
+def antes_cambia(a: int, b: int) -> int:
+    while a < b:
+        a = a + 2
+        a += 1
+    return a
+
+
+def al_reves(a: int, b: int) -> int:
+    while b > a:
+        b -= 1
+        a += 1
+    return a * 10 + b
+
+
+def rotar(xs: list[int], r: int) -> int:
+    p0 = xs[0]
+    for i in range(r):
+        xs[i] = xs[i + 1]
+    xs[r] = p0
+    s = 0
+    for i in range(len(xs) - 1, 0, -1):
+        s += xs[i - 1] * i
+    return s
+
+
+def reasigna(n: int) -> int:
+    s = 0
+    for i in range(n):
+        i = i * 1000000000000
+        s += i + 1
+    return s
+
+
+M = 2**63 - 1
+print(dos_punteros(10), dos_punteros(11))
+print(cerca_del_limite(M - 5, M), cerca_del_limite(M - 1, M))
+print(antes_cambia(M - 4, M - 1), antes_cambia(0, 10))
+print(al_reves(0, 9), al_reves(-M - 1, -M + 3))
+print(rotar([1, 2, 3, 4, 5], 3))
+print(reasigna(10**7))

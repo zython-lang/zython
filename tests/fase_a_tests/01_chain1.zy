@@ -1,0 +1,8 @@
+def main():
+    a = b = c = 5
+    print(a, b, c)
+    x = y = [1, 2]
+    print(len(x), len(y))
+    d = {}
+    d["k"] = n = 7
+    print(d["k"], n)

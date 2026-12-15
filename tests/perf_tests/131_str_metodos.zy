@@ -1,0 +1,53 @@
+# Todos los métodos de str con todos sus argumentos, comparados con CPython:
+# start/end, count, maxsplit, keepends, tuplas de prefijos, Unicode (espacios,
+# saltos de línea, mayúsculas), format/format_map y maketrans/translate.
+s = "banana split, banana bread"
+print(s.count("an"), s.count("an", 2), s.count("an", 2, 10), s.count("a", -5), s.count(""), s.count("", 3, 5), s.count("", 40))
+print(s.find("an"), s.find("an", 2), s.find("an", 2, 4), s.find("zz"), s.find("", 3), s.find("", 99), s.find("a", -3))
+print(s.rfind("an"), s.rfind("an", 0, 5), s.rfind("", 2, 5), s.rfind("a", -8, -2))
+print(s.index("sp"), s.rindex("an"), s.index("a", 5, 8))
+try:
+    s.index("zz")
+except ValueError as e:
+    print("ValueError:", e)
+try:
+    s.rindex("b", 0, 3)
+except ValueError as e:
+    print("ValueError:", e)
+print(s.startswith("ban"), s.startswith("nan", 2), s.startswith("nan", 2, 4), s.startswith(("x", "ban")), s.startswith(("x", "y")))
+print(s.endswith("bread"), s.endswith("split", 0, 12), s.endswith((",", "read")), s.endswith("", 99))
+print("aaaa".replace("a", "b", 2), "aaaa".replace("a", "b", 0), "aaaa".replace("a", "b", -1), "abc".replace("", "-"), "abc".replace("", "-", 2))
+print("a b  c".split(), "a,b,,c".split(","), "a,b,c".split(",", 1), "  a  b  c  ".split(None, 1), "a b c".split(maxsplit=1))
+print("a,b,c".rsplit(",", 1), "  a  b  c  ".rsplit(None, 1), "a b c".rsplit(maxsplit=1), "x".rsplit(","), "".split(), "".split(","))
+print("a\tb c\xa0d".split(), "x y z\x85w\x0bv\x0cu\x1cq".splitlines())
+print("a\nb\r\nc\rd".splitlines(), "a\nb\r\n".splitlines(True), "a\nb\r\n".splitlines(keepends=True), "".splitlines())
+try:
+    "abc".split("")
+except ValueError as e:
+    print("ValueError:", e)
+print(repr("  hi  ".strip()), repr("xxhixx".strip("x")), repr("ñhiñ".strip("ñ")), repr(" hi\xa0".strip()), repr("abcba".lstrip("ab")), repr("abcba".rstrip("ab")))
+print("hello".casefold(), "Straße".casefold(), "ab\tc\td".expandtabs(), "ab\tc".expandtabs(4), "x\ty\nzz\tw".expandtabs(3))
+print("abc".isascii(), "ñ".isascii(), "123".isdecimal(), "²".isdecimal(), "²".isdigit(), "½".isnumeric(), "½".isdigit())
+print("ñandú".isalpha(), "日本".isalpha(), "abc1".isalnum(), "a b".isalnum(), " \t　".isspace(), "".isspace())
+print("éte".islower(), "ÉTÉ".isupper(), "Ñu Ña".istitle(), "Hello World".istitle(), "hello World".istitle(), "".istitle())
+print("abc".isprintable(), "a\n".isprintable(), "a\xa0".isprintable(), "".isprintable(), "_x1".isidentifier(), "1x".isidentifier(), "ñu".isidentifier())
+print("prefix_x".removeprefix("prefix_"), "x.py".removesuffix(".py"), "x".removesuffix(""), "ab".removeprefix("zz"))
+print("ab".center(5), "ab".center(6, "*"), "abc".center(6), "ñ".center(4, "-"), "x".ljust(3, "·"), "x".rjust(3, "·"))
+print("{} + {} = {:>5}".format(1, 2, 3), "{name}!".format(name="x"), "{0}{1}{0}".format("a", "b"), "{:.2f}|{:08.3f}|{:x}".format(3.14159, 2.5, 255))
+print("{!r} {!s} {!a}".format("q", "q", "ñ"), "{:{w}.{p}f}".format(3.14159, w=10, p=2), "{{literal}} {}".format(7), "{a}-{b}".format_map({"a": 1, "b": 2}))
+print("{:>8}|{:<8}|{:^8}|{:*^9}".format("r", "l", "c", "s"), "{:,}".format(1234567), "{:+d} {:e}".format(5, 12345.678))
+try:
+    "{} {}".format(1)
+except IndexError as e:
+    print("IndexError:", e)
+try:
+    "{x}".format(y=1)
+except KeyError as e:
+    print("KeyError:", e)
+try:
+    "{0} {}".format(1, 2)
+except ValueError as e:
+    print("ValueError:", e)
+t = str.maketrans("el", "ip")
+print(sorted(t.items()), "hello".translate(t), "hello".translate(str.maketrans("", "", "l")), "abc".translate({97: "AA", 98: None, 99: 100}))
+print("Hello World".swapcase(), "hello world".title(), "hELLO".capitalize(), "x".zfill(3), "-7".zfill(4))

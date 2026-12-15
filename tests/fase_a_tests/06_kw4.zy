@@ -1,0 +1,14 @@
+class Pt:
+    def __init__(self, x=0, y=0):
+        self.x = x
+        self.y = y
+    def move(self, dx=0, dy=0):
+        self.x += dx
+        self.y += dy
+        return self.x * 10 + self.y
+def main():
+    p = Pt(y=2, x=1)
+    print(p.x, p.y)
+    print(p.move(dy=3, dx=4))
+    q = Pt()
+    print(q.x, q.y)

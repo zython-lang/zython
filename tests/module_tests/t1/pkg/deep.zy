@@ -1,0 +1,7 @@
+from mathy import double
+
+def quad(x):
+    return double(double(x))
+
+def modname():
+    return __name__

@@ -1,0 +1,6 @@
+error: part0.py:7:3: a kernel argument is a math array (1 to 3 dimensions) or a number
+error: part1.py:6:9: in GPU kernel 'k': this expression cannot be used in a GPU kernel
+error: part2.py:6:6: in GPU kernel 'k': this array has 1 dimension: index it with 1 number
+error: part3.py:6:5: in GPU kernel 'k': a kernel returns nothing: it writes its results into arrays
+error: part4.py:8:2: a kernel is launched as k(args..., grid=blocks, block=threads)
+error: part5.py:6:5: in GPU kernel 'k': in a kernel, a for loop goes over range(...)

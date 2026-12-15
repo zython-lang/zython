@@ -1,0 +1,44 @@
+# Clases con herencia: __str__ heredado y sobrescrito, area() virtual,
+# formato con % y suma sobre una lista polimorfica.
+# Clases, herencia y formato de salida.
+class Figura:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def area(self):
+        return 0.0
+
+    def __str__(self):
+        return "%s(%.2f)" % (self.nombre, self.area())
+
+
+class Rect(Figura):
+    def __init__(self, w, h):
+        super().__init__("Rect")
+        self.w = w
+        self.h = h
+
+    def area(self):
+        return self.w * self.h
+
+
+class Circ(Figura):
+    def __init__(self, r):
+        super().__init__("Circ")
+        self.r = r
+
+    def area(self):
+        return 3.141592653589793 * self.r * self.r
+
+
+def main():
+    figs = [Rect(2.0, 3.0), Circ(1.5), Rect(1.0, 1.0)]
+    for f in figs:
+        print(f)
+    total = 0.0
+    for f in figs:
+        total += f.area()
+    print(round(total, 3))
+
+
+main()

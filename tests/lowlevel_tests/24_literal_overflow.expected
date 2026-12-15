@@ -1,0 +1,5 @@
+literal: int too large to convert to u3
+literal: int too large to convert to i8
+literal: int too large to convert to u8
+runtime: int too large to convert to u8
+7 -128 1267650600228229401496703205376 0 255

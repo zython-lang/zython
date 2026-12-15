@@ -1,0 +1,23 @@
+# Parseo tipo CSV: split, int(), acumulacion en dict y sorted(d.keys()).
+# Parsear lineas tipo CSV y sacar totales por categoria.
+def main():
+    filas = [
+        "fruta,manzana,3",
+        "fruta,pera,5",
+        "verdura,col,2",
+        "fruta,uva,7",
+        "verdura,ajo,1",
+    ]
+    totales = {}
+    for fila in filas:
+        partes = fila.split(",")
+        cat = partes[0]
+        n = int(partes[2])
+        totales[cat] = totales.get(cat, 0) + n
+
+    for cat in sorted(totales.keys()):
+        print(cat, totales[cat])
+    print("total", sum(totales.values()))
+
+
+main()

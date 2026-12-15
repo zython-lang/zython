@@ -1,0 +1,44 @@
+# Zython Core (x86_64-freestanding): no libc; Linux system calls through asm,
+# machine-word ints, bare.mem and bare.atomic. Runs on an x86-64 Linux host.
+from zython.lowlevel import asm, Ptr, u8, u64, i64
+import bare.mem as mem
+import bare.atomic as atomic
+
+def sys_write(fd: int, buf: Ptr[u8], n: int) -> int:
+    return asm[i64]("syscall", out="={rax}", nr=("{rax}", 1), a=("{rdi}", fd), b=("{rsi}", buf), c=("{rdx}", n), clobbers="rcx,r11,memory")
+
+def sys_exit(code: int):
+    asm("syscall", nr=("{rax}", 60), a=("{rdi}", code), clobbers="rcx,r11,memory")
+
+def put(s: str):
+    sys_write(1, Ptr[u8](s), len(s))
+
+def put_int(v: int):
+    buf = Ptr[u8].stack(24)
+    i = 23
+    buf[i] = 10
+    if v == 0:
+        i -= 1
+        buf[i] = 48
+    while v > 0:
+        i -= 1
+        buf[i] = 48 + v % 10
+        v = v // 10
+    sys_write(1, buf + i, 24 - i)
+
+def fib(n: int) -> int:
+    a = 0
+    b = 1
+    for k in range(n):
+        a, b = b, a + b
+    return a
+
+put("hello from Zython Core\n")
+put_int(fib(50))
+cell = Ptr[u64].stack(2)
+atomic.store(cell, 40)
+atomic.fetch_add(cell, 2)
+put_int(atomic.load(cell))
+mem.write32(cell + 1, 7)
+put_int(mem.read32(cell + 1))
+sys_exit(3)

@@ -1,0 +1,128 @@
+# Módulos escritos en Python para 0.1.0: typing, abc, enum, contextlib,
+# textwrap, base64, io, csv, struct, uuid, fnmatch, getopt, fractions,
+# pathlib y unittest (que termina el programa).
+from typing import List, Dict, Optional, TypeVar, cast, Callable
+T = TypeVar("T")
+def first(xs: List[int]) -> Optional[int]:
+    return xs[0] if xs else None
+def apply(f: Callable[[int], int], v: int) -> int:
+    return f(v)
+print(first([3, 4]), first([]), cast(int, 5), apply(lambda x: x * 2, 4), T)
+from abc import ABC, abstractmethod
+from enum import Enum, IntEnum, auto
+class Shape(ABC):
+    @abstractmethod
+    def area(self):
+        pass
+class Sq(Shape):
+    def __init__(self, s):
+        self.s = s
+    def area(self):
+        return self.s * self.s
+print(Sq(3).area())
+class Color(Enum):
+    RED = 1
+    GREEN = 2
+    BLUE = 3
+class P(IntEnum):
+    LOW = auto()
+    HIGH = auto()
+print(Color.RED, repr(Color.GREEN), Color.RED.name, Color.BLUE.value, Color(2), Color["BLUE"], len(Color), list(Color))
+print([c.name for c in Color], Color.RED == Color.RED, Color.RED is Color(1), P.HIGH, P.HIGH == 2, P.LOW < P.HIGH)
+d = {Color.RED: "r"}
+print(d[Color.RED], Color.GREEN in Color)
+try:
+    Color(7)
+except ValueError as e:
+    print(e)
+from contextlib import contextmanager, suppress, nullcontext
+@contextmanager
+def tag(name):
+    print("<" + name + ">")
+    try:
+        yield name.upper()
+    finally:
+        print("</" + name + ">")
+with tag("b") as t:
+    print("inside", t)
+try:
+    with tag("i"):
+        raise ValueError("x")
+except ValueError as e:
+    print("caught", e)
+with suppress(KeyError):
+    dd = {"b": 1}
+    dd["a"]
+print("after suppress")
+with nullcontext(5) as v:
+    print(v)
+import textwrap, base64, io, csv, struct, uuid, fnmatch, glob, getopt
+from fractions import Fraction
+print(textwrap.fill("The quick brown fox jumps over the lazy dog", 15))
+print(textwrap.dedent("  a\n    b"), textwrap.indent("x\ny", "> "))
+print(base64.b64encode(b"hello world"), base64.b64decode("aGVsbG8="))
+s = io.StringIO()
+s.write("a,b\n1,2\n")
+print(s.getvalue().splitlines())
+w = io.StringIO()
+cw = csv.writer(w)
+cw.writerow(["x", "y,z", 'q"r'])
+print(repr(w.getvalue()))
+for row in csv.reader(io.StringIO('1,"a,b"\n2,c\n').readlines()):
+    print(row)
+print(struct.pack("<ih", 1, -2), struct.unpack("<d", struct.pack("<d", 2.5)), struct.calcsize("@bq"))
+print(str(uuid.uuid5(uuid.NAMESPACE_DNS, "python.org")))
+print(fnmatch.fnmatch("a.py", "*.py"), fnmatch.filter(["a.py", "b.txt"], "*.txt"))
+print(getopt.getopt(["-a", "-b", "1", "rest"], "ab:"))
+print(Fraction(3, 4) + Fraction(1, 6), Fraction("0.25"))
+from pathlib import Path
+p = Path("a/b") / "c.txt"
+print(p, p.name, p.stem, p.suffix, p.parent, p.parts)
+d = Path("zz_pl")
+d.mkdir(exist_ok=True)
+(d / "f.txt").write_text("hi")
+print(sorted([x.name for x in d.iterdir()]), (d / "f.txt").read_text(), (d / "f.txt").exists())
+(d / "f.txt").unlink()
+d.rmdir()
+print(d.exists())
+def f(n):
+    if n == 0:
+        return ()
+    return tuple([1] * n)
+print(f(0), f(2))
+n = (1 << 130) + 255
+print(format(n, "x"), format(n, "#X"), f"{n:,}", f"{-n:b}"[:12], "%x" % n)
+class R:
+    def __init__(self, lines):
+        self._lines = iter(lines)
+    def __iter__(self):
+        return self
+    def __next__(self):
+        return next(self._lines)
+for x in R(["a", "b"]):
+    print(x)
+class U:
+    def __init__(self, hx=None, n=None):
+        v = 0
+        if hx is not None:
+            h = hx.replace("-", "")
+            v = len(h)
+        elif n is not None:
+            v = n
+        self.v = v
+print(U("a-b").v, U(n=3).v)
+import unittest
+class TestMath(unittest.TestCase):
+    def setUp(self):
+        self.x = 2
+    def test_add(self):
+        self.assertEqual(self.x + 2, 4)
+    def test_in(self):
+        self.assertIn(3, [1, 2, 3])
+        self.assertTrue(self.x > 1)
+class TestStr(unittest.TestCase):
+    def test_upper(self):
+        self.assertEqual("a".upper(), "A")
+if __name__ == "__main__":
+    print("running")
+    unittest.main()

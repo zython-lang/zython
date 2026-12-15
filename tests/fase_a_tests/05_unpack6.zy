@@ -1,0 +1,11 @@
+def main():
+    a, b = 1, 2
+    a, b = b, a
+    print(a, b)
+    xs = [1, 2, 3, 4]
+    first, *rest = xs
+    print(first, rest)
+    *init, last = xs
+    print(init, last)
+    p, q = [9, 8]
+    print(p, q)

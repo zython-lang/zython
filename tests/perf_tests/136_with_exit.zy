@@ -1,0 +1,43 @@
+# with con __enter__/__exit__ de usuario: __exit__ recibe la excepción,
+# la suprime si devuelve algo verdadero, varios gestores, return y continue.
+class S:
+    def __init__(self, name, suppress):
+        self.name = name
+        self.suppress = suppress
+
+    def __enter__(self):
+        print("enter", self.name)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        print("exit", self.name, exc_type is None, exc)
+        return self.suppress
+
+
+with S("a", True):
+    raise ValueError("x")
+print("suppressed")
+try:
+    with S("b", False) as s:
+        print("in", s.name)
+        d = {}
+        d["missing"]
+except KeyError as e:
+    print("KeyError propagated", e)
+with S("c", False), S("d", True):
+    print("two")
+    1 / 0
+print("after two")
+
+
+def f():
+    with S("e", False):
+        return "returned"
+
+
+print(f())
+for i in range(2):
+    with S("loop", False):
+        if i == 0:
+            continue
+        print("body", i)

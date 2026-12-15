@@ -1,0 +1,51 @@
+# Pool.map con resultados de cualquier tipo (texto, tuplas, listas, dicts,
+# enteros grandes): los hijos los devuelven por memoria compartida en formato
+# plano. Una excepción en un hijo sale en el padre, como en CPython.
+from multiprocessing import Pool
+
+
+def etiqueta(n: int) -> str:
+    return "item-" + str(n * n)
+
+
+def par(n: int) -> tuple[int, str]:
+    return (n * 3, str(n) + "!")
+
+
+def divisores(n: int) -> list[int]:
+    return [d for d in range(1, n + 1) if n % d == 0]
+
+
+def conteo(n: int) -> dict[str, int]:
+    d: dict[str, int] = {}
+    for c in str(n * 7919):
+        d[c] = d.get(c, 0) + 1
+    return d
+
+
+def grande(n: int) -> int:
+    return 3 ** (100 + n)
+
+
+def inversa(n: int) -> float:
+    return 1.0 / n
+
+
+def nombre(n: int) -> str:
+    if n == 5:
+        raise ValueError("cinco no")
+    return "n" + str(n)
+
+
+if __name__ == "__main__":
+    with Pool(4) as p:
+        print(p.map(etiqueta, range(10)))
+        print(p.map(par, [1, 2, 3]))
+        print(p.map(divisores, [12, 28, 7]))
+        print(p.map(conteo, [11, 1234]))
+        print(p.map(grande, [0, 1])[1] % 1000007)
+        print(p.map(inversa, [1, 2, 4, 8]))
+        r = p.map(etiqueta, range(1000))
+        print(len(r), r[999])
+        print(p.map(nombre, range(8)))
+    print("no llega")

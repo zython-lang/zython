@@ -1,0 +1,22 @@
+# Machine integers of any width: exact Python arithmetic, a range check when a
+# value is stored in one (OverflowError), wrap() for C's truncation.
+from zython.lowlevel import wrap, u8, i8, u16
+
+a: i24 = 8000000
+c: i128 = 2**100
+d: Int[40] = 2**38
+e: UInt[7] = 100
+print(a + 1, c * 3, d // 7, e % 9)
+
+
+def g(x: u8, y: u8) -> u8:
+    return wrap(u8, x + y)
+
+
+x: u8 = 250
+print(x + 10, g(250, 10), wrap(i8, 200), wrap(u16, -1))
+try:
+    y: u8 = x + 10
+    print(y)
+except OverflowError as err:
+    print("OverflowError:", err)

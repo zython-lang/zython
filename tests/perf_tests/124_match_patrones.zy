@@ -1,0 +1,175 @@
+# match con patrones estructurales (PEP 634): secuencias, mapeos, clases,
+# `|` con capturas, `as`, guardas, dataclasses y literales; y dict(...).
+from dataclasses import dataclass
+from typing import Optional
+
+def f_asname(v: list[int]) -> str:
+    match v:
+        case [a, b] as whole:
+            return f"{a}{b}{len(whole)}"
+        case other:
+            return str(len(other))
+print(f_asname([1, 2]), f_asname([1, 2, 3]))
+
+def f_bools(v: int) -> str:
+    match v:
+        case True:
+            return "T"
+        case 1:
+            return "one"
+        case _:
+            return "x"
+print(f_bools(1), f_bools(2))
+
+def f_builtin(v: str) -> str:
+    match v:
+        case str(s) if s:
+            return s.upper()
+        case _:
+            return "empty"
+print(f_builtin("hi"), f_builtin(""))
+
+class P_clase:
+    def __init__(self, x: int, y: int):
+        self.x = x
+        self.y = y
+def f_clase(p: P_clase) -> int:
+    match p:
+        case P_clase(x=0, y=y):
+            return y
+        case P_clase(x=x):
+            return x
+print(f_clase(P_clase(0, 3)), f_clase(P_clase(4, 1)))
+
+@dataclass
+class Pt:
+    x: int
+    y: int
+def f_dataclass(p: Pt) -> str:
+    match p:
+        case Pt(0, 0):
+            return "origin"
+        case Pt(x, 0):
+            return f"x={x}"
+        case Pt(x, y) if x == y:
+            return "diag"
+        case _:
+            return "other"
+print(f_dataclass(Pt(0, 0)), f_dataclass(Pt(3, 0)), f_dataclass(Pt(2, 2)), f_dataclass(Pt(1, 5)))
+
+def f_dict(v: dict[str, int]) -> int:
+    match v:
+        case {"k": k}:
+            return k
+        case _:
+            return -1
+print(f_dict({"k": 5}), f_dict({"z": 1}))
+
+def f_dictrest(v: dict[str, int]) -> str:
+    match v:
+        case {"a": 1, **rest}:
+            return str(sorted(rest.items()))
+        case _:
+            return "no"
+print(f_dictrest({"a": 1, "b": 2}), f_dictrest({"a": 2}))
+
+def f_lista(v: list[int]) -> int:
+    match v:
+        case [a, b]:
+            return a + b
+        case [a, *rest]:
+            return a * 100 + len(rest)
+        case _:
+            return 0
+print(f_lista([1, 2]), f_lista([5, 6, 7]), f_lista([]))
+
+def f_literal(v: int) -> str:
+    match v:
+        case 1 | 2:
+            return "low"
+        case n if n > 10:
+            return "big"
+        case _:
+            return "mid"
+print(f_literal(1), f_literal(20), f_literal(5))
+
+def f_neg(v: int) -> str:
+    match v:
+        case -1:
+            return "neg"
+        case 0:
+            return "zero"
+    return "?"
+print(f_neg(-1), f_neg(0), f_neg(3))
+
+def f_nested(v: list[tuple[str, int]]) -> int:
+    total = 0
+    for item in v:
+        match item:
+            case ("add", n):
+                total += n
+            case ("sub", n):
+                total -= n
+    return total
+print(f_nested([("add", 5), ("sub", 2), ("add", 10)]))
+
+def f_none(v: Optional[int]) -> str:
+    match v:
+        case None:
+            return "none"
+        case int(n):
+            return str(n)
+    return "?"
+print(f_none(None), f_none(4))
+
+def f_open(v: tuple[int, int]) -> int:
+    match v:
+        case 0, y:
+            return y
+        case x, _:
+            return x
+print(f_open((0, 3)), f_open((4, 5)))
+
+def f_orcap(v: list[int]) -> int:
+    match v:
+        case [x] | [x, _]:
+            return x
+        case [1 | 2 as d, *_]:
+            return d * 10
+        case _:
+            return -1
+print(f_orcap([7]), f_orcap([8, 9]), f_orcap([2, 3, 4]), f_orcap([5, 5, 5]))
+
+def f_str(cmd: str) -> str:
+    match cmd.split():
+        case ["go", d]:
+            return "go " + d
+        case ["quit"]:
+            return "bye"
+        case _:
+            return "?"
+print(f_str("go north"), f_str("quit"), f_str("x y z"))
+
+def f_tupla(v: tuple[int, int]) -> int:
+    match v:
+        case (0, y):
+            return y
+        case (x, y):
+            return x + y
+print(f_tupla((0, 4)), f_tupla((3, 4)))
+
+d = {"a": 1, "b": 2}
+c = dict(d)
+c["z"] = 9
+print(d, c)
+ks = ["x", "y"]
+vs = [1, 2]
+print(dict(zip(ks, vs)))
+pairs = [("p", 1.5), ("q", 2.5)]
+print(dict(pairs))
+def gen():
+    for i in range(3):
+        yield (str(i), i * i)
+print(dict(gen()))
+print(dict(a=1, b=2))
+print(dict([("k", 1)]), dict())

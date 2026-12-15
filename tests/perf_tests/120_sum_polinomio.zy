@@ -1,0 +1,28 @@
+# sum(<polinomio del contador> for x in range(...)): se acumula en i128 sin
+# comprobaciones (LLVM la cierra en una fórmula); los límites que no caben
+# van por el entero grande, y range(..., 0) da ValueError capturable.
+def f(n: int, k: int) -> int:
+    return sum(x * x for x in range(n, -n, -k))
+
+a = 10
+print(sum(x * x for x in range(1000)))
+print(sum(x for x in range(10**15, 10**15 + 1000)))
+print(sum(x * x for x in range(3_000_000_000, 3_000_000_100)))
+print(sum(x * x * x for x in range(2_000_000)))
+print(sum(x * x for x in range(100, 0, -3)))
+print(sum(x * 3 - 7 for x in range(-50, 50, 7) if x % 2 == 0))
+print(sum(x % 7 for x in range(1_000_000)))
+print(sum(x // 3 for x in range(-1000, 1000)))
+print(sum(-x * a for x in range(10)))
+print(sum(x * x for x in range(0)))
+print(f(1000, 3), f(3_100_000_000, 700_000_000))
+print(sum(x * x for x in range(2**40, 2**40 + 5)))
+print(sum(x for x in range(2**62, 2**62 + 3)))
+try:
+    print(sum(x for x in range(0, 10, 0)))
+except ValueError as e:
+    print("ValueError", e)
+try:
+    print([x for x in range(0, 10, 0)])
+except ValueError as e:
+    print("ValueError", e)

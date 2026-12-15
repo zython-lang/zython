@@ -1,0 +1,37 @@
+# @par extras: collapse=2, max/min reductions, ordered=True, with critical().
+def grid(n: int, m: int) -> int:
+    total = 0
+    @par(collapse=2)
+    for i in range(n):
+        for j in range(m):
+            total += i * m + j
+    return total
+
+def best(xs: list[int]) -> int:
+    hi = -1
+    lo = 10**9
+    @par(num_threads=4)
+    for i in range(len(xs)):
+        hi = max(hi, xs[i])
+        lo = min(lo, xs[i])
+    return hi * 1000 + lo
+
+def ordered_sum(n: int) -> int:
+    s = 0
+    @par(ordered=True)
+    for i in range(n):
+        s += i
+    return s
+
+def collect(n: int) -> list[int]:
+    out: list[int] = []
+    @par(num_threads=4)
+    for i in range(n):
+        with critical():
+            out.append(i * i)
+    return sorted(out)
+
+print(grid(30, 40), sum(i * 40 + j for i in range(30) for j in range(40)))
+print(best([5, 3, 99, 17, 42, 1, 64]))
+print(ordered_sum(1000))
+print(collect(10))

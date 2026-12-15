@@ -1,0 +1,43 @@
+# What the runtime keeps in its own tables (the method a bound method
+# wraps, `m.__func__`, made once by its name) stays alive across
+# collections: tkinter registers each command this way.
+class CallWrapper:
+    def __init__(self, func, subst, widget):
+        self.func = func
+        self.subst = subst
+        self.widget = widget
+
+    def __call__(self, *args):
+        return self.func(*args)
+
+
+class Misc:
+    def __init__(self):
+        self.cmds = {}
+
+    def _register(self, func, subst=None):
+        f = CallWrapper(func, subst, self).__call__
+        name = repr(id(f))
+        try:
+            func = func.__func__
+        except AttributeError:
+            pass
+        try:
+            name = name + func.__name__
+        except AttributeError:
+            pass
+        self.cmds[name] = f
+        return name
+
+    def toggle(self):
+        return 1
+
+
+m = Misc()
+total = 0
+for i in range(200000):
+    m.cmds = {}
+    nm = m._register(m.toggle)
+    junk = [str(j) * 3 for j in range(20)]
+    total += len(nm) + len(junk)
+print(total > 0)

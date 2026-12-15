@@ -1,0 +1,85 @@
+# A minimal kernel in Zython booted by QEMU (x86-64, UEFI firmware): serial
+# console on COM1, its own IDT, the PIT timer through the remapped PIC.
+from zython.lowlevel import Ptr, u64
+import bare.cpu as cpu
+import bare.irq as irq
+import bare.mem as mem
+
+COM1 = 0x3F8
+
+
+def serial_init():
+    cpu.outb(COM1 + 1, 0)
+    cpu.outb(COM1 + 3, 0x80)
+    cpu.outb(COM1, 1)
+    cpu.outb(COM1 + 1, 0)
+    cpu.outb(COM1 + 3, 3)
+    cpu.outb(COM1 + 2, 0xC7)
+    cpu.outb(COM1 + 4, 0x0B)
+
+
+def putc(c: int):
+    while cpu.inb(COM1 + 5) & 0x20 == 0:
+        cpu.pause()
+    cpu.outb(COM1, c)
+
+
+def puts(s: str):
+    for ch in s:
+        putc(ord(ch))
+
+
+def put_int(n: int):
+    if n >= 10:
+        put_int(n // 10)
+    putc(48 + n % 10)
+
+
+ticks = 0
+
+
+@irq.handler
+def on_timer(frame: Ptr[u64]):
+    global ticks
+    ticks += 1
+    cpu.outb(0x20, 0x20)
+
+
+def pic_remap():
+    cpu.outb(0x20, 0x11)
+    cpu.outb(0xA0, 0x11)
+    cpu.outb(0x21, 32)
+    cpu.outb(0xA1, 40)
+    cpu.outb(0x21, 4)
+    cpu.outb(0xA1, 2)
+    cpu.outb(0x21, 1)
+    cpu.outb(0xA1, 1)
+    cpu.outb(0x21, 0xFE)
+    cpu.outb(0xA1, 0xFF)
+
+
+cpu.cli()
+serial_init()
+puts("zython kernel: serial up\n")
+lvt = 0xFEE00320
+mem.write32(lvt, mem.read32(lvt) | 0x10000)
+idt = Ptr[u64].static(512)
+irq.set_gate(idt, 32, irq.address(on_timer))
+irq.load_idt(idt, 256)
+pic_remap()
+divisor = 11932
+cpu.outb(0x43, 0x36)
+cpu.outb(0x40, divisor % 256)
+cpu.outb(0x40, divisor // 256)
+cpu.sti()
+seen = 0
+while seen < 3:
+    cpu.wait()
+    if ticks >= (seen + 1) * 10:
+        seen += 1
+        puts("tick ")
+        put_int(seen)
+        puts("\n")
+cpu.cli()
+puts("timer interrupts: ok\n")
+cpu.halt()

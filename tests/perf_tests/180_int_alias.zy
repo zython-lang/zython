@@ -1,0 +1,40 @@
+# A Python int is immutable: x = a; x += 1 leaves a as it was (an int the
+# variable does not own is not grown in place nor freed), also through a
+# list element and at the end of a loop iteration.
+def f(a):
+    x = a
+    x += 1
+    y = a
+    y -= 3
+    z = a
+    z *= 2
+    return a, x, y, z
+
+
+a = 2**70
+print(f(a), a)
+xs = [2**80, 2**81]
+t = xs[0]
+t += 5
+print(xs, t)
+
+
+def loop(xs):
+    out = []
+    for i in range(3):
+        t = xs[i]
+        out.append(t > 0)
+    return xs, out
+
+
+print(loop([2**90, 2**91, 2**92]))
+
+
+def acc(n):
+    total = 0
+    for i in range(n):
+        total += i * 2**70
+    return total
+
+
+print(acc(1000))

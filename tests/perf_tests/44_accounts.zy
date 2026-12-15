@@ -1,0 +1,46 @@
+# Objetos que se pasan y mutan: cuenta con historial en un campo lista cuyo
+# tipo lo fija el uso, deshacer con pop, y transferencia entre dos.
+# Pila de operaciones con deshacer, y objetos que se pasan y mutan.
+class Cuenta:
+    def __init__(self, titular):
+        self.titular = titular
+        self.saldo = 0.0
+        self.mov = []
+
+    def ingresar(self, n):
+        self.saldo += n
+        self.mov.append(n)
+        return self.saldo
+
+    def deshacer(self):
+        if len(self.mov) == 0:
+            return False
+        ultimo = self.mov.pop()
+        self.saldo -= ultimo
+        return True
+
+    def __str__(self):
+        return self.titular + ": " + "%.2f" % self.saldo
+
+
+def transferir(origen, destino, n):
+    if origen.saldo < n:
+        return False
+    origen.ingresar(-n)
+    destino.ingresar(n)
+    return True
+
+
+def main():
+    a = Cuenta("Ana")
+    b = Cuenta("Bea")
+    a.ingresar(100.0)
+    a.ingresar(50.0)
+    print(a, len(a.mov))
+    print(transferir(a, b, 30.0), a, b)
+    print(transferir(a, b, 1000.0))
+    a.deshacer()
+    print(a, a.deshacer(), a.deshacer())
+
+
+main()

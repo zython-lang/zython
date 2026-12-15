@@ -1,0 +1,23 @@
+# Callback de C: qsort de libc ordena con una función de Python.
+from typing import Callable
+
+
+def qsort(base: bytearray, n: u64, size: u64, cmp: Callable[[ptr, ptr], i32]) -> None:
+    "extern: qsort"
+    datos = sorted(base[:n])
+    for i in range(n):
+        base[i] = datos[i]
+
+
+def memcmp(a: ptr, b: ptr, n: u64) -> i32:
+    "extern: memcmp"
+    return 0
+
+
+def comparar(a: ptr, b: ptr) -> i32:
+    return memcmp(a, b, 1)
+
+
+xs = bytearray([5, 3, 9, 1, 7])
+qsort(xs, 5, 1, comparar)
+print(list(xs))

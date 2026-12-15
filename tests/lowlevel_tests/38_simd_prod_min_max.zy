@@ -1,0 +1,16 @@
+# @simd reductions beyond the sum: a product, min and max (regrouped in
+# SIMD lanes in the optimized build; the same result here).
+from zython.lowlevel import Ptr, f64, simd
+def k(p: Ptr[f64], n: int) -> float:
+    lo = 1e300
+    hi = -1e300
+    pr = 1.0
+    for i in simd(range(n)):
+        lo = min(lo, p[i])
+        hi = max(hi, p[i])
+        pr *= p[i]
+    return lo + hi + pr
+p = Ptr[f64](8)
+for i in range(8):
+    p[i] = 1.0 + i * 0.01
+print(round(k(p, 8), 9))

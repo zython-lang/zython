@@ -1,0 +1,84 @@
+# Un parser de configuracion que acumula errores como objetos y los ordena por
+# linea. Mezcla excepciones propias, dicts de listas, ordenacion con clave y
+# un fichero real.
+import os
+
+
+class ErrorConfig(Exception):
+    def __init__(self, linea, texto, motivo):
+        super().__init__("linea " + str(linea) + ": " + motivo)
+        self.linea = linea
+        self.texto = texto
+        self.motivo = motivo
+
+
+def partir(n, cruda):
+    linea = cruda.strip()
+    if linea == "" or linea.startswith("#"):
+        return "", ""
+    if "=" not in linea:
+        raise ErrorConfig(n, linea, "falta '='")
+    partes = linea.split("=")
+    clave = partes[0].strip()
+    valor = partes[1].strip()
+    if clave == "":
+        raise ErrorConfig(n, linea, "clave vacia")
+    if valor == "":
+        raise ErrorConfig(n, linea, "valor vacio")
+    return clave, valor
+
+
+def leer(ruta):
+    conf = {}
+    fallos = []
+    n = 0
+    with open(ruta) as fh:
+        for cruda in fh:
+            n = n + 1
+            try:
+                clave, valor = partir(n, cruda)
+            except ErrorConfig as e:
+                fallos.append(e)
+                continue
+            if clave == "":
+                continue
+            conf[clave] = valor
+    return conf, fallos
+
+
+def main():
+    texto = [
+        "# configuracion",
+        "host = localhost",
+        "puerto = 8080",
+        "esto no tiene igual",
+        "  = sin clave",
+        "vacio =",
+        "",
+        "debug = si",
+    ]
+    with open("tmp_zy_53.conf", "w") as fh:
+        for l in texto:
+            fh.write(l + "\n")
+
+    conf, fallos = leer("tmp_zy_53.conf")
+
+    claves = sorted(conf.keys())
+    for k in claves:
+        print(k, "->", conf[k])
+
+    print("fallos:", len(fallos))
+    fallos.sort(key=lambda e: e.linea)
+    for e in fallos:
+        print(e.linea, e.motivo, "|", e)
+
+    peor = None
+    for e in fallos:
+        if peor is None or len(e.texto) > len(peor.texto):
+            peor = e
+    print("mas largo:", peor.texto)
+
+    os.remove("tmp_zy_53.conf")
+
+
+main()

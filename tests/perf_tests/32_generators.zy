@@ -1,0 +1,21 @@
+# Generadores consumidos por una comprehension, dict comprehension,
+# d.items() fuera de un for, y generador que recorre una lista.
+# Generadores y comprehensions sobre texto.
+def palabras(texto):
+    for linea in texto.split("\n"):
+        for w in linea.split():
+            yield w.strip(".,")
+
+
+def main():
+    texto = "El gato duerme.\nEl perro ladra, fuerte."
+    ws = [w.lower() for w in palabras(texto)]
+    print(ws)
+    largos = {w: len(w) for w in ws if len(w) > 3}
+    print(sorted(largos.items()))
+    print(sum(len(w) for w in ws))
+    unicos = set(ws)
+    print(len(unicos), "el" in unicos)
+
+
+main()

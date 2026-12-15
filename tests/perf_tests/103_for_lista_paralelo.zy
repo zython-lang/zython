@@ -1,0 +1,41 @@
+# `for x in xs` sobre listas de números va por la misma ruta paralela que
+# `for i in range(len(xs))`, con vuelta atrás exacta ante lo anómalo.
+def sumas(xs: list[float]) -> float:
+    s = 0.0
+    for x in xs:
+        s += x * x - 0.5 * x
+    return s
+
+
+def enteros(ns: list[int]) -> int:
+    t = 0
+    for n in ns:
+        t += n * n
+    return t
+
+
+def inversos(ns: list[int]) -> float:
+    s = 0.0
+    for n in ns:
+        s += 1.0 / n
+    return s
+
+
+def ultimo(xs: list[float]) -> float:
+    for x in xs:
+        pass
+    return x
+
+
+xs = [float(i % 37) / 7.0 for i in range(200_000)]
+print(round(sumas(xs), 3))  # sumar por tramos reasocia: último decimal libre
+ns = [i % 1000 for i in range(300_000)]
+print(enteros(ns))
+grandes = [3_000_000_000_000_000 + i for i in range(1000)]
+print(enteros(grandes))
+print(round(inversos([i + 1 for i in range(100_000)]), 9))
+print(ultimo(xs))
+try:
+    print(inversos([5, 4, 0, 2]))
+except ZeroDivisionError as e:
+    print("ZeroDivisionError", e)

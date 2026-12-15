@@ -1,0 +1,21 @@
+# xs[a:b] = ys: en la misma lista (los alias lo ven), con b < a inserta en a,
+# y xs[0:n] = xs se copia antes de mover.
+a = list(range(10))
+b = a
+a[2:4] = [20, 30]
+print(a, b is a, b)
+a[0:3] = []
+print(a, b)
+a[1:1] = [7, 8, 9]
+print(a)
+a[-3:] = [1]
+print(a)
+a[5:100] = [0, 0]
+print(a)
+a[0:len(a)] = a
+print(a)
+a[4:2] = [5]
+print(a)
+s = ["x", "y", "z"]
+s[1:2] = ["a", "b", "c"]
+print(s)

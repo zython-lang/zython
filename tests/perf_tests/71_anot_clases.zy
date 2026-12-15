@@ -1,0 +1,75 @@
+# Parámetros y retornos anotados con clases del programa, también entre
+# comillas (referencia adelantada, PEP 484).
+class V:
+    def __init__(self, x: float):
+        self.x = x
+
+    def add(self, o: V) -> V:
+        return V(self.x + o.x)
+
+
+class W:
+    def __init__(self, x: float):
+        self.x = x
+
+    def bump(self):
+        self.x += 1.0
+
+    def add(self, o: W) -> W:
+        return W(self.x + o.x)
+
+
+def f(a: V, b: V) -> V:
+    return a.add(b)
+
+
+print(f(V(1.0), V(2.0)).x)
+w = W(1.0)
+w.bump()
+print(w.add(W(3.0)).x)
+
+
+class Nodo:
+    def __init__(self, v: int):
+        self.v = v
+        self.sig: "Nodo | None" = None
+
+    def enlazar(self, otro: "Nodo") -> "Nodo":
+        self.sig = otro
+        return otro
+
+
+a = Nodo(1)
+a.enlazar(Nodo(2)).enlazar(Nodo(3))
+n = a
+total = 0
+while n is not None:
+    total += n.v
+    n = n.sig
+print(total)
+
+
+class Nodo2:
+    def __init__(self, v: int):
+        self.v = v
+        self.sig: Nodo2 | None = None
+
+
+def largo(n: Nodo2 | None) -> int:
+    c = 0
+    while n is not None:
+        c += n.v
+        n = n.sig
+    return c
+
+
+def primero(xs: list[int]) -> int | None:
+    if len(xs) == 0:
+        return None
+    return xs[0]
+
+
+b = Nodo2(4)
+b.sig = Nodo2(5)
+print(largo(b), largo(None))
+print(primero([7, 8]), primero([]))

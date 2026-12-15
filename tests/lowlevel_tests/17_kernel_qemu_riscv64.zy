@@ -1,0 +1,58 @@
+# The minimal kernel on riscv64 (QEMU virt, OpenSBI loads it at 0x80200000):
+# 16550 UART, the supervisor timer through SBI, stvec pointing at the stub.
+from zython.lowlevel import Ptr, u64, asm
+import bare.cpu as cpu
+import bare.irq as irq
+import bare.mem as mem
+
+UART = 0x10000000
+INTERVAL = 100000
+
+
+def putc(c: int):
+    while mem.read8(UART + 5) & 0x20 == 0:
+        cpu.pause()
+    mem.write8(UART, c)
+
+
+def puts(s: str):
+    for ch in s:
+        putc(ord(ch))
+
+
+def put_int(n: int):
+    if n >= 10:
+        put_int(n // 10)
+    putc(48 + n % 10)
+
+
+def set_timer(when: int):
+    asm("ecall", a7=("{a7}", 0x54494D45), a6=("{a6}", 0), a0=("{a0}", when), clobbers="a1,memory")
+
+
+ticks = 0
+
+
+@irq.handler
+def on_trap(frame: Ptr[u64]):
+    global ticks
+    ticks += 1
+    set_timer(cpu.cycles() + INTERVAL)
+
+
+puts("zython kernel: serial up\n")
+asm("csrw stvec, %[v]", v=irq.address(on_trap))
+asm("csrs sie, %[v]", v=32)
+set_timer(cpu.cycles() + INTERVAL)
+cpu.sti()
+seen = 0
+while seen < 3:
+    cpu.wait()
+    if ticks >= (seen + 1) * 10:
+        seen += 1
+        puts("tick ")
+        put_int(seen)
+        puts("\n")
+cpu.cli()
+puts("timer interrupts: ok\n")
+cpu.halt()

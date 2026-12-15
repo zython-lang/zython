@@ -1,0 +1,25 @@
+import math
+from math import sqrt, pi as PI
+import time
+import random
+import os
+import sys
+import copy
+
+def main():
+    print(math.sqrt(16.0), sqrt(25.0), round(PI, 5))
+    print(math.floor(3.7), math.ceil(3.2), math.trunc(-3.7))
+    print(math.gcd(12, 18), math.factorial(5), math.isnan(0.0))
+    print(round(math.degrees(math.pi), 3), round(math.log(math.e), 6))
+    random.seed(42)
+    a = random.randint(1, 6)
+    print(1 <= a and a <= 6)
+    print(os.path.join("a", "b"), os.path.basename("/x/y.txt"), os.path.dirname("/x/y.txt"))
+    t = time.time()
+    print(t > 1600000000.0)
+    xs = [1, 2, 3]
+    ys = copy.copy(xs)
+    ys.append(4)
+    print(xs, ys)
+    print(sys.platform != "")
+main()

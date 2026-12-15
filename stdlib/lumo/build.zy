@@ -1,0 +1,37 @@
+project = "lumo"
+version = "0.1.0"
+
+# What lumo needs in order to link. It travels with the library, not with the
+# program: whoever writes an application with lumo does not need to know that
+# underneath there is a C++ engine and two system libraries.
+#
+# The engine (litehtml + gumbo) and the bridge (shim/) are compiled from
+# source with the same compiler as the program and its libc++, for the target
+# system; the objects are cached, so only the first build takes time. Relative
+# paths are resolved against this directory.
+link:
+  -cflags
+  -std=c++17
+  -O2
+  -DNDEBUG
+  -w
+  -Ivendor/litehtml/include
+  -Ivendor/litehtml/include/litehtml
+  -Ivendor/litehtml/src
+  -Ivendor/litehtml/src/gumbo/include
+  --
+  shim/*.cpp
+  vendor/litehtml/src/*.cpp
+  -cflags
+  -std=c99
+  -O2
+  -DNDEBUG
+  -w
+  -Ivendor/litehtml/src/gumbo/include
+  -Ivendor/litehtml/src/gumbo/include/gumbo
+  --
+  vendor/litehtml/src/gumbo/*.c
+  -lc++
+  -lm
+  -lSDL3
+  -lSDL3_ttf

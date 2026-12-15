@@ -1,0 +1,6 @@
+import alpha
+
+def main():
+    print(alpha.a_val())
+
+main()

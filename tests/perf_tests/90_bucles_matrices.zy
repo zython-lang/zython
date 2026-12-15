@@ -1,0 +1,63 @@
+# Bucles paralelos con listas de listas y `for` anidados (codegen/spmd.zig):
+# matmul, filas que son el mismo objeto (`[[0.0] * n] * n`: no se
+# paraleliza), una matriz que se lee y se escribe a la vez, `IndexError` a
+# mitad (la matriz queda como en Python) y bucles anidados de límites que
+# dependen de cada lane.
+
+
+def matmul(a, b, c, n, m, p):
+    for i in range(n):
+        for j in range(p):
+            s = 0.0
+            for k in range(m):
+                s += a[i][k] * b[k][j]
+            c[i][j] = s
+
+
+def triangulo(n, out):
+    for i in range(n):
+        t = 0
+        for k in range(i + 1):
+            t += k
+        out[i] = t
+
+
+def cuenta(a, n):
+    total = 0
+    for i in range(n):
+        for j in range(n):
+            if a[i][j] > 0.5:
+                total += 1
+    return total
+
+
+n = 40
+a = [[float((i * 7 + j * 3) % 13) / 13.0 for j in range(n)] for i in range(n)]
+b = [[float((i * 5 + j * 11) % 17) / 17.0 for j in range(n)] for i in range(n)]
+c = [[0.0] * n for _ in range(n)]
+matmul(a, b, c, n, n, n)
+print(round(c[0][0], 9), round(c[39][39], 9), round(sum(sum(r) for r in c), 6))
+
+# Todas las filas son la misma lista: cada vuelta vería lo que escribe otra.
+d = [[0.0] * 3] * 3
+e = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]
+matmul(e, e, d, 3, 3, 3)
+print(d)
+
+# Se lee y se escribe la misma matriz.
+f = [[1.0, 2.0], [3.0, 4.0]]
+matmul(f, f, f, 2, 2, 2)
+print(f)
+
+# IndexError a mitad: `b` tiene menos filas de las que dice `m`.
+g = [[0.0] * 4 for _ in range(4)]
+try:
+    matmul(a, [[1.0] * 4] * 2, g, 4, 3, 4)
+except IndexError as ex:
+    print("IndexError:", ex)
+print(g)
+
+out = [0] * 10
+triangulo(10, out)
+print(out)
+print(cuenta(a, n))

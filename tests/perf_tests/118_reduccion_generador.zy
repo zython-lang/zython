@@ -1,0 +1,18 @@
+# sum/any/all/min/max de una expresión generadora: un bucle que acumula, sin
+# construir la lista (con 10**9 elementos no cabría); any/all se paran en el
+# primer elemento que decide, como el generador de Python.
+print(sum(x * x for x in range(10_000_000)))
+print(sum(x for x in range(100) if x % 3 == 0), sum(0.1 * i for i in range(10)))
+def ruido(x):
+    print("mira", x)
+    return x > 2
+print(any(ruido(x) for x in range(10)))
+print(all(x < 5 for x in [1, 2, 7, 3]))
+print(max(x * (10 - x) for x in range(11)), min(len(w) for w in ["abc", "z", "hola"]))
+print(max(w.upper() for w in ["b", "a", "c"]))
+try:
+    print(max(x for x in range(0)))
+except ValueError as e:
+    print("error:", e)
+print(sum([i for i in range(5)]))
+print(sum(x * x for x in range(3_000_000_000, 3_000_100_000)))

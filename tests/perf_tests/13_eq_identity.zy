@@ -1,0 +1,17 @@
+def main():
+    print(1 == 1.0, 1 == 1, 2 == 1.5)
+    print(1 != 1.0, 0 == False, 1 == True)
+    print("a" == "a", "a" == "b")
+    a = [1, 2]
+    b = [1, 2]
+    print(a == b)
+    print(a is a, a is b, a is not b)
+    n = None
+    print(n is None, n is not None)
+    x = 1000
+    y = 1000
+    print(x == y)
+    print(3 == 3.0000001)
+    print([1, 2] == [1, 3])
+    print((1, 2) == (1, 2))
+main()

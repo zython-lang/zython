@@ -1,0 +1,29 @@
+# bare.layout: C layout and packed structures (bit fields) seen through a Ptr.
+from zython.lowlevel import Ptr, sizeof, u8, u16, u32
+from bare.layout import packed, c_layout, offsetof
+
+@packed
+class Flags:
+    present: u1
+    writable: u1
+    user: u1
+    rest: u5
+
+@c_layout
+class Header:
+    magic: u32
+    kind: u8
+    size: u16
+
+print(sizeof(Header), offsetof(Header, "kind"), offsetof(Header, "size"), sizeof(Flags))
+buf = Ptr[u8](16)
+h = Ptr[Header](buf)
+h[0].magic = 0xCAFEBABE
+h[0].kind = 7
+h[0].size = 513
+print(hex(h[0].magic), h[0].kind, h[0].size, buf[0], buf[4], buf[6], buf[7])
+f = Ptr[Flags](buf + 8)
+f[0].present = 1
+f[0].user = 1
+f[0].rest = 3
+print(buf[8], f[0].writable, f[0].rest)

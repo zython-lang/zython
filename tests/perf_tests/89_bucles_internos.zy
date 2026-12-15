@@ -1,0 +1,54 @@
+# Bucles paralelos con acumulador del `for` interno (matriz por vector) y
+# aritmética entera sin comprobar donde el compilador demuestra que no
+# desborda (codegen/spmd.zig, `intBits`): si un valor no cumple la cota en
+# ejecución, el bucle original da el resultado exacto de Python.
+
+
+def eval_a(i, j):
+    return 1.0 / ((i + j) * (i + j + 1) // 2 + i + 1)
+
+
+def mul_av(v, out):
+    n = len(v)
+    for i in range(n):
+        s = 0.0
+        for j in range(n):
+            s += eval_a(i, j) * v[j]
+        out[i] = s
+
+
+def filas_enteras(n, out):
+    for i in range(n):
+        t = 0
+        for j in range(n):
+            t += (i * j) % 7
+        out[i] = t
+
+
+def escala(n, k):
+    # `k` no cabe en 29 bits: el producto se hace con enteros de Python.
+    total = 0
+    for i in range(n):
+        total += i * k * k
+    return total
+
+
+def interno_grande(n, out, k):
+    for i in range(n):
+        t = 0
+        for j in range(n):
+            t += k * k * j
+        out[i] = t
+
+
+v = [1.0] * 300
+out = [0.0] * 300
+mul_av(v, out)
+print(round(out[0], 9), round(out[299], 9), round(sum(out), 6))
+oi = [0] * 50
+filas_enteras(50, oi)
+print(oi[:6], sum(oi))
+print(escala(1000, 3), escala(10, 3037000499))
+big = [0] * 4
+interno_grande(4, big, 3037000499)
+print(big)

@@ -1,0 +1,40 @@
+import math
+import math.plot as plt
+
+rng = math.random.default_rng(1)
+fig = plt.figure(figsize=(10.0, 7.0))
+ax1 = fig.add_subplot(2, 2, 1)
+x = rng.normal(0.0, 1.0, size=300)
+y = 0.5 * x + rng.normal(0.0, 0.5, size=300)
+ax1.scatter(x, y, s=12.0, alpha=0.6, label="muestras")
+ax1.axhline(0.0, color="gray", linewidth=0.8)
+ax1.set_title("Dispersión")
+ax1.legend()
+
+ax2 = fig.add_subplot(2, 2, 2)
+ax2.bar(["lun", "mar", "mié", "jue", "vie"], [3.0, 5.5, 2.0, 7.25, 4.0], color="tab:green")
+ax2.set_title("Barras")
+
+ax3 = fig.add_subplot(2, 2, 3)
+ax3.hist(rng.normal(10.0, 2.0, size=2000), bins=30, edgecolor="white")
+ax3.set_title("Histograma")
+ax3.set_xlabel("valor")
+
+ax4 = fig.add_subplot(2, 2, 4)
+t = math.linspace(0.0, 10.0, 100)
+ax4.fill_between(t, math.sin(t) - 0.3, math.sin(t) + 0.3, alpha=0.3, color="C1")
+ax4.plot(t, math.sin(t), color="C1", label="media")
+ax4.text(5.0, 1.1, "banda ±0.3", ha="center")
+ax4.set_ylim(-1.5, 1.5)
+ax4.grid(True)
+ax4.set_title("Banda")
+fig.suptitle("Varios gráficos")
+fig.savefig("t02.png")
+fig.savefig("t02.svg")
+
+plt.figure()
+g = math.outer(math.sin(math.linspace(0.0, 3.0, 40)), math.cos(math.linspace(0.0, 3.0, 50)))
+plt.imshow(g, cmap="viridis")
+plt.title("imshow")
+plt.savefig("t02b.svg")
+print("ok")

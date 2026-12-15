@@ -1,0 +1,45 @@
+# Herencia de tres niveles con super() encadenado en dos metodos, y despacho
+# polimorfico sobre una lista de las tres clases.
+# Herencia de tres niveles con metodos que llaman a super() en cadena.
+class Base:
+    def __init__(self, n):
+        self.n = n
+
+    def describir(self):
+        return "Base(" + str(self.n) + ")"
+
+    def total(self):
+        return self.n
+
+
+class Media(Base):
+    def __init__(self, n, extra):
+        super().__init__(n)
+        self.extra = extra
+
+    def describir(self):
+        return "Media[" + super().describir() + "]"
+
+    def total(self):
+        return super().total() + self.extra
+
+
+class Hoja(Media):
+    def describir(self):
+        return "Hoja{" + super().describir() + "}"
+
+    def total(self):
+        return super().total() * 2
+
+
+def main():
+    h = Hoja(5, 3)
+    print(h.describir())
+    print(h.total(), h.n, h.extra)
+    m = Media(1, 1)
+    print(m.describir(), m.total())
+    for o in [Base(7), Media(2, 2), Hoja(1, 1)]:
+        print(o.describir(), o.total())
+
+
+main()

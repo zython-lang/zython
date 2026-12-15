@@ -1,0 +1,14 @@
+# maxrss_kb: 8000
+# Concatenacion por vuelta. El str(i) intermedio no tiene nombre: si la
+# concatenacion no se queda con el, se pierde uno por iteracion.
+
+
+def main():
+    total = 0
+    for i in range(1000000):
+        s = "fila-" + str(i)
+        total += len(s)
+    print(total)
+
+
+main()

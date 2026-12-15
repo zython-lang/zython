@@ -1,0 +1,12 @@
+def main():
+    r = r"a\nb\t"
+    print(len(r))
+    print(r)
+    t = """line1
+line2"""
+    print(t)
+    s = '''x
+y'''
+    print(s)
+    print("a" "b" "c")
+    print("tab\there")

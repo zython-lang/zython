@@ -1,0 +1,10 @@
+out: contexto 32 32
+out: izquierda (255, 0, 0, 255)
+out: derecha (0, 255, 0, 255)
+out: fondo (0, 0, 255, 255)
+out: tinte (128, 0, 0, 255)
+out: fb completo True
+out: fb pixel (255, 255, 0, 255)
+out: shader malo False True
+out: excepcion True
+out: error gl 0

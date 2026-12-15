@@ -1,0 +1,12 @@
+def inv_sum(n):
+    t = 0
+    for i in range(-3, n):
+        t += 100 // i
+    return t
+
+def main():
+    print("start")
+    print(inv_sum(10))
+    print("never")
+
+main()

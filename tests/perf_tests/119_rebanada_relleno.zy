@@ -1,0 +1,23 @@
+# `xs[a::k] = [v] * n` rellena sin construir la lista, y `enumerate(xs)` se
+# recorre con su índice sin la lista de pares (la criba de 10**8 cabe en memoria).
+xs = [0] * 10
+xs[1::3] = [7] * 3
+print(xs)
+xs[::-2] = [1] * 5
+print(xs)
+try:
+    xs[::2] = [9] * 4
+except ValueError as e:
+    print("error:", e)
+xs = ["a", "b", "c"]
+for i, x in enumerate(xs):
+    print(i, x)
+for i, x in enumerate(xs, 10):
+    if i == 11:
+        continue
+    print(i, x)
+pares = [(i, x) for i, x in enumerate(xs) if x != "b"]
+print(pares, [p for p in enumerate([True, False])])
+print(sum(i for i, b in enumerate([True, False, True]) if b))
+for p in enumerate([5, 6]):
+    print(p)

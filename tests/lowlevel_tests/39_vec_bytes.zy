@@ -1,0 +1,25 @@
+from zython.lowlevel import Vec, u8, i32, f32
+
+raw = bytes([10, 20, 30, 40, 50, 60, 70, 80])
+v0 = Vec[u8, 4](raw)
+v1 = Vec[u8, 4].load(raw, 4)
+print(v0.tolist(), v1.tolist())
+
+buf = bytearray(raw)
+v2 = Vec[u8, 4].load(buf)
+v3 = v2 + v1
+v3.store(buf, 0)
+print(list(buf))
+
+# Typed float32 vector round-trip through bytearray at byte offset 4.
+fb = bytearray(20)
+vf = Vec[f32, 4]([1.5, 2.25, -3.5, 4.0])
+vf.store(fb, 4)
+vf2 = Vec[f32, 4].load(fb, 4)
+print(vf2.tolist())
+
+# Typed i32 vector round-trip through bytearray.
+ib = bytearray(16)
+vi = Vec[i32, 4]([100, -200, 300, 400])
+vi.store(ib)
+print(Vec[i32, 4].load(ib).tolist())

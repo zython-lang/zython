@@ -1,0 +1,43 @@
+# A parallel loop over memory of `Ptr`: stack buffers, `with critical()` and
+# calls run on every core; an exception in a tranche is raised after the
+# others end.
+from zython.lowlevel import Ptr, f32, f64, i64
+
+
+def work(src: Ptr[f32], n: i64, out: Ptr[f64]):
+    acc = Ptr[f64].stack(8)
+    tmp = Ptr[f64].stack(8, zero=False)
+    for k in range(8):
+        tmp[k] = 1.0
+    for i in range(n):
+        acc[i % 8] += src[i] / (tmp[i % 8] + src[i])
+    with critical():
+        for k in range(8):
+            out[k] += acc[k]
+    src.address()
+
+
+n = 400000
+src = Ptr[f32](n)
+for i in range(n):
+    src[i] = (i % 1000) * 0.001
+out = Ptr[f64](8)
+B = 64
+for b in par(range(B), schedule="dynamic"):
+    work(src + b * (n // B), n // B, out)
+s = 0.0
+for k in range(8):
+    s += out[k]
+print("%.6f" % s)
+
+
+def inv(src: Ptr[f32], i: i64) -> float:
+    return 1.0 / src[i]
+
+
+try:
+    for b in par(range(B)):
+        x = inv(src, b * 1000)
+        src[b * 1000 + 1] = x
+except ZeroDivisionError as e:
+    print("ZeroDivisionError:", e)

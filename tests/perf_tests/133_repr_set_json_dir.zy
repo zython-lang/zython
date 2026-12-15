@@ -1,0 +1,52 @@
+# repr de textos y bytes, set()/frozenset, round de enteros, divmod, os.getenv con
+# valor por defecto, json.dumps con todas sus opciones, dir(), la igualdad por
+# identidad y bool() con __bool__/__len__, comparados con CPython.
+print(repr("a'b"), repr('a"b'), repr("a'b\"c"), ["it's"], repr("\t\n\x00\x7f\xe9"))
+s = set()
+print(s, set([1]) - {1}, frozenset(), repr(set()))
+print(round(1234, -2), round(1250, -2), round(1350, -2), round(2.5), round(-0.5), round(1.25, 1), type(round(7.5)).__name__)
+print(divmod(17, 5), divmod(-17, 5), divmod(17.5, 5), divmod(-7, -2))
+import os
+print(os.getenv("NOPE_ZZ", "dflt"), os.getenv("NOPE_ZZ"), os.environ.get("NOPE_ZZ", "d2"))
+import json
+print(json.dumps({"b": [1, 2.5, None, True], "a": "x"}, indent=2, sort_keys=True))
+print(json.dumps([1, {"k": "v"}], separators=(",", ":")), json.dumps("ñ"), json.dumps("ñ", ensure_ascii=False))
+
+
+class A:
+    x = 1
+
+    def m(self):
+        return 1
+
+
+print("x" in dir(A), "m" in dir(A()), A() == A(), A() != A())
+a = A()
+print(a == a, a is a)
+
+
+class B:
+    def __init__(self, n):
+        self.n = n
+
+    def __bool__(self):
+        return self.n > 0
+
+
+class L:
+    def __len__(self):
+        return 0
+
+
+print(bool(B(0)), bool(B(3)), bool(L()), "yes" if B(1) else "no", not B(0))
+
+
+class R:
+    def __repr__(self):
+        return "R()"
+
+    def __str__(self):
+        return "r"
+
+
+print(R(), repr(R()), f"{R()!r}", [R()], str([R()]), "%r %s" % (R(), R()))

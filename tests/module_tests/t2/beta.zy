@@ -1,0 +1,4 @@
+import alpha
+
+def b_val():
+    return 2

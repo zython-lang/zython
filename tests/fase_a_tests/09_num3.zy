@@ -1,0 +1,9 @@
+def main():
+    print(-0x10)
+    print(1_000_000_000)
+    print(3.14e0)
+    print(1.0e10)
+    print(0b1_0_1)
+    xs = [0o10, 0x10, 0b10]
+    print(xs)
+    print(10 // 0x3, 0xFF % 16)

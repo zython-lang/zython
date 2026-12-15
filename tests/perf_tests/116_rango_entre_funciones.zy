@@ -1,0 +1,42 @@
+# Análisis de rango entre funciones: una función de enteros llamada con
+# contadores de `range` se llama con enteros de máquina (clon acotado o
+# comprobado), y su resultado entra en un acumulador en registro. Cuando
+# los valores crecen de verdad, el resultado exacto de Python.
+
+
+def g(a, b):
+    t = a * b
+    u = t % 1000 + a
+    return u - b
+
+
+def h(a, b):
+    if a > b:
+        return a * a * a * a
+    return b - a
+
+
+def cuadrado(x):
+    y = x * x
+    return y
+
+
+def main():
+    s = 0
+    for i in range(3000):
+        for j in range(20):
+            s += g(i, j)
+    print(s)
+    t = 0
+    for i in range(500):
+        for j in range(3):
+            t += h(i * 100000, j)
+    print(t)
+    k = 0
+    for i in range(10):
+        k += cuadrado(10 ** 12 + i)
+    print(k)
+    print(cuadrado(2 ** 40), g(2 ** 62, 3), h(2 ** 20, 1))
+
+
+main()

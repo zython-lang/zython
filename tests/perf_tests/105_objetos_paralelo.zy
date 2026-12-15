@@ -1,0 +1,69 @@
+# `for p in puntos: p.paso(dt)` repartido entre núcleos: el mismo estado
+# final que en serie; un objeto repetido en la lista, o la variable del bucle
+# leída después, van en serie como Python.
+import math
+
+
+class P:
+    def __init__(self, x: float, y: float):
+        self.x = x
+        self.y = y
+        self.vx = 0.0
+        self.vy = 0.0
+        self.vivo = True
+
+    def paso(self, dt: float, k: int):
+        for i in range(k):
+            r = math.sqrt(self.x * self.x + self.y * self.y) + 0.1
+            self.vx -= self.x / r * dt
+            self.vy -= self.y / r * dt
+            self.x += self.vx * dt
+            self.y += self.vy * dt
+        if self.x > 10.0:
+            self.vivo = False
+
+    def frena(self, f: float):
+        self.vx *= f
+        self.vy *= f
+
+
+def energia(ps: list[P]) -> float:
+    s = 0.0
+    for p in ps:
+        s += p.vx * p.vx + p.vy * p.vy
+    return s
+
+
+ps = [P(math.cos(i * 0.01), math.sin(i * 0.01)) for i in range(50_000)]
+for r in range(4):
+    for p in ps:
+        p.paso(0.01, 30)
+        p.frena(0.999)
+print(round(energia(ps), 6))
+
+# El mismo objeto muchas veces: las vueltas dependen unas de otras.
+def repetido() -> P:
+    q = P(1.0, 0.0)
+    qs = [q] * 20_000
+    for p in qs:
+        p.paso(0.001, 2)
+    return q
+
+
+q = repetido()
+print(round(q.x, 9), round(q.y, 9))
+
+# La variable del bucle queda con el último objeto.
+for p in ps:
+    p.frena(0.5)
+print(round(p.vx, 9))
+
+
+def dentro(ps: list[P]) -> float:
+    for p in ps:
+        p.paso(0.02, 5)
+    return energia(ps)
+
+
+print(round(dentro(ps), 6))
+print(sum(1 for p in ps if not p.vivo))

@@ -1,0 +1,18 @@
+# range, enumerate, zip, map, filter, reversed, sorted
+r = range(2, 20, 3)
+print(r, list(r), len(r), r[2], r[-1], 8 in r, r.index(11), list(r[1:3]), range(5, 0, -2)[1])
+print(list(enumerate("abc")), list(enumerate("ab", start=5)))
+print(list(zip([1, 2, 3], "ab")), list(zip(*[(1, 2), (3, 4)])))
+print(list(zip([1], [2], [3])), dict(zip("ab", range(2))))
+print(list(map(lambda a, b: a + b, [1, 2], [10, 20, 30])))
+print(list(filter(None, [0, 1, "", "a", None])), list(filter(lambda x: x > 1, range(4))))
+print(list(reversed([1, 2, 3])), list(reversed("abc")), list(reversed(range(3))))
+print(sorted([3, 1, 2], reverse=True), sorted("bca"), sorted({3: 1, 1: 2}))
+print(sorted(["b", "A", "c"], key=str.lower), sorted([(2, "a"), (1, "z")]))
+words = ["bb", "a", "cc", "d"]
+print(sorted(words, key=len), sorted(words, key=len, reverse=True))
+it = iter([1, 2])
+print(next(it), next(it), next(it, "done"))
+print(list(zip(range(3), reversed(range(3)))), any(x > 2 for x in range(4)), all([]))
+print(min([]) if False else "skip", sum(range(101)), max("abc"), min(3, 1, 2))
+print(list(range(0)), list(range(-3)), list(range(3, 0)))

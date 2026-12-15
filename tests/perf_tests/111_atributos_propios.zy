@@ -1,0 +1,38 @@
+# Atributos que la clase no declara: `obj.nuevo = v`, setattr/getattr/
+# hasattr/vars/delattr/del sobre ellos, su AttributeError, y muchos objetos
+# con atributos propios que mueren (la tabla del runtime es débil).
+class P:
+    def __init__(self, x: int):
+        self.x = x
+
+p = P(1)
+p.etiqueta = "hola"
+print(p.etiqueta, p.x)
+q = P(2)
+print(hasattr(q, "etiqueta"), hasattr(p, "etiqueta"))
+setattr(q, "nota", 7.5)
+print(getattr(q, "nota"))
+print(vars(q))
+try:
+    print(q.etiqueta)
+except AttributeError as e:
+    print("AttributeError", e)
+lista = [P(i) for i in range(50000)]
+for o in lista:
+    o.marca = o.x * 2
+print(sum(o.marca for o in lista))
+del lista
+total = 0
+for r in range(40):
+    grupo = [P(i) for i in range(20000)]
+    for o in grupo:
+        o.nombre = "obj" + str(o.x)
+        o.datos = [o.x, o.x + 1]
+    total += sum(len(o.nombre) + o.datos[1] for o in grupo)
+print(total)
+v = P(9)
+v.tmp = 1
+del v.tmp
+setattr(v, "otro", 2)
+delattr(v, "otro")
+print(hasattr(v, "tmp"), hasattr(v, "otro"), vars(v))

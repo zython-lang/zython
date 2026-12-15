@@ -1,0 +1,64 @@
+# Excepciones como objetos: `except E as e` liga la instancia lanzada, no solo
+# su mensaje. Se acumulan errores de validacion en una lista y despues se leen
+# sus campos, que es el patron cotidiano que esto desbloquea.
+
+
+class ErrorCampo(Exception):
+    def __init__(self, campo, valor, motivo):
+        super().__init__(campo + ": " + motivo)
+        self.campo = campo
+        self.valor = valor
+        self.motivo = motivo
+
+
+class SinStock(Exception):
+    def __init__(self):
+        super().__init__("sin stock")
+        self.codigo = 409
+
+
+def validar(campo, valor):
+    if valor == "":
+        raise ErrorCampo(campo, valor, "vacio")
+    if len(valor) > 8:
+        raise ErrorCampo(campo, valor, "demasiado largo")
+    return valor
+
+
+def revisar(registro):
+    fallos = []
+    for campo, valor in registro:
+        try:
+            validar(campo, valor)
+        except ErrorCampo as e:
+            fallos.append(e)
+    return fallos
+
+
+def main():
+    registro = [("nombre", "ana"), ("apodo", ""), ("ciudad", "montevideo"), ("pais", "uy")]
+    fallos = revisar(registro)
+    print("fallos:", len(fallos))
+    for f in fallos:
+        print(f.campo, "/", f.motivo, "/", len(f.valor))
+        print(str(f))
+        print(f)
+
+    try:
+        raise SinStock
+    except SinStock as e:
+        print("codigo", e.codigo)
+        print(e)
+
+    try:
+        validar("x", "")
+    except ErrorCampo as e:
+        print("directo:", e.campo, e.motivo)
+
+    total = 0
+    for f in fallos:
+        total = total + len(f.campo)
+    print("total", total)
+
+
+main()

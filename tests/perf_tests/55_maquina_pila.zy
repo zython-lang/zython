@@ -1,0 +1,107 @@
+# Una maquina de pila diminuta: tokeniza, compila a instrucciones y ejecuta.
+# Mezcla dicts de funciones por nombre, tuplas como instruccion, pila con
+# append/pop, y errores propios.
+
+
+class ErrorPrograma(Exception):
+    def __init__(self, pos, tok, motivo):
+        super().__init__("pos " + str(pos) + " '" + tok + "': " + motivo)
+        self.pos = pos
+        self.tok = tok
+
+
+def es_numero(t):
+    if t == "":
+        return False
+    inicio = 0
+    if t[0] == "-":
+        if len(t) == 1:
+            return False
+        inicio = 1
+    i = inicio
+    while i < len(t):
+        if t[i] < "0" or t[i] > "9":
+            return False
+        i = i + 1
+    return True
+
+
+def compilar(fuente):
+    prog = []
+    pos = 0
+    for tok in fuente.split():
+        pos = pos + 1
+        if es_numero(tok):
+            prog.append(("push", int(tok)))
+        elif tok in ["+", "-", "*", "/"]:
+            prog.append(("op", tok))
+        elif tok == "dup":
+            prog.append(("dup", 0))
+        elif tok == "swap":
+            prog.append(("swap", 0))
+        else:
+            raise ErrorPrograma(pos, tok, "instruccion desconocida")
+    return prog
+
+
+def ejecutar(prog):
+    pila = []
+    for ins in prog:
+        nombre, arg = ins
+        if nombre == "push":
+            pila.append(arg)
+        elif nombre == "dup":
+            pila.append(pila[-1])
+        elif nombre == "swap":
+            a = pila.pop()
+            b = pila.pop()
+            pila.append(a)
+            pila.append(b)
+        else:
+            b = pila.pop()
+            a = pila.pop()
+            if arg == "+":
+                pila.append(a + b)
+            elif arg == "-":
+                pila.append(a - b)
+            elif arg == "*":
+                pila.append(a * b)
+            else:
+                if b == 0:
+                    raise ZeroDivisionError("division por cero")
+                pila.append(a // b)
+    return pila
+
+
+def correr(fuente):
+    try:
+        prog = compilar(fuente)
+    except ErrorPrograma as e:
+        return "compilar: " + e.tok + " en " + str(e.pos)
+    try:
+        pila = ejecutar(prog)
+    except ZeroDivisionError:
+        return "ejecutar: division por cero"
+    return str(pila)
+
+
+def main():
+    casos = [
+        "2 3 +",
+        "10 2 /",
+        "5 dup *",
+        "1 2 swap -",
+        "7 0 /",
+        "3 foo +",
+        "-4 2 *",
+    ]
+    for c in casos:
+        print(c, "=>", correr(c))
+
+    total = 0
+    for i in range(2000):
+        total = total + len(ejecutar(compilar(str(i) + " " + str(i) + " *")))
+    print("total", total)
+
+
+main()

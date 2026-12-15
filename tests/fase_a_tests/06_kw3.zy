@@ -1,0 +1,12 @@
+def f(a, b=2, c=3, d=4):
+    return a * 1000 + b * 100 + c * 10 + d
+class Box:
+    def __init__(self, x, y=1):
+        self.x = x
+        self.y = y
+def main():
+    print(f(1, d=9, b=8))
+    print(f(d=9, a=1))
+    print(f(a=1, b=2, c=3, d=4))
+    o = Box(y=5, x=2)
+    print(o.x, o.y)

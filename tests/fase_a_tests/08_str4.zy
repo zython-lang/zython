@@ -1,0 +1,7 @@
+def main():
+    print(r"a\tb")
+    print("a\tb")
+    n = 3
+    print(f"n={n}" " done")
+    print("start " f"{n}")
+    print("""with "quotes" inside""")

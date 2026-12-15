@@ -1,0 +1,37 @@
+# Funciones y métodos como valores (key=d.get, str.lower, map(str.upper)),
+# operator, lambdas pasadas a funciones.
+d = {"b": 1, "a": 5, "c": 3}
+print(max(d, key=d.get), min(d, key=d.get), sorted(d, key=d.get, reverse=True))
+print(sorted(["b", "A", "c"], key=str.lower), max("abc", key=ord), sorted([3, -1, 2], key=abs))
+print(list(map(str.upper, ["a", "b"])), list(map(int, ["1", "2"])), list(map(str, [1, 2])))
+print(list(filter(str.isdigit, ["1", "a", "22"])), list(map(len, ["ab", "c"])))
+from functools import reduce
+import operator
+print(reduce(operator.mul, [1, 2, 3, 4]), reduce(max, [3, 9, 2]))
+words = ["pear", "Fig", "apple"]
+words.sort(key=str.casefold)
+print(words, sorted(words, key=len))
+
+def ap(f, x):
+    return f(x)
+print(ap(lambda v: v * 2, 4))
+def red(f, xs):
+    acc = xs[0]
+    for x in xs[1:]:
+        acc = f(acc, x)
+    return acc
+print(red(lambda a, b: a + b, [1, 2, 3]))
+import operator
+from functools import reduce
+print(reduce(operator.add, [1, 2, 3]), operator.mul(3, 4), operator.neg(5))
+pairs = [(1, "b"), (0, "a"), (2, "c")]
+print(sorted(pairs, key=operator.itemgetter(1)))
+print(list(map(operator.itemgetter(0), pairs)))
+from operator import attrgetter, methodcaller, itemgetter
+class P:
+    def __init__(self, n, a):
+        self.n = n
+        self.a = a
+ps = [P("b", 2), P("a", 1)]
+print([p.n for p in sorted(ps, key=attrgetter("a"))], list(map(methodcaller("upper"), ["x", "y"])))
+print(sorted([(1, 2, 3), (0, 5, 1)], key=itemgetter(2, 0)), itemgetter(0, 2)([7, 8, 9]))

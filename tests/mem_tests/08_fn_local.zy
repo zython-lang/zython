@@ -1,0 +1,75 @@
+# Nivel 0 de funcion (FASE E): un contenedor creado dentro de una funcion y que
+# no sale de ella se libera al salir, no solo si esta en un bucle. Sin esto una
+# funcion que reserva y devuelve un escalar fugaba una vez por llamada.
+#
+# maxrss_kb: 8000
+# yes_free: tmp, partes, dentro
+# no_free: guardo, mio
+
+
+def procesar(n):
+    tmp = [n, n + 1, n + 2]
+    t = 0
+    for v in tmp:
+        t = t + v
+    return t
+
+
+def etiquetar(n):
+    partes = [str(n), "x", str(n * 2)]
+    return "-".join(partes)
+
+
+def temprano(n):
+    dentro = {"a": n, "b": n * 2}
+    if n % 2 == 0:
+        return dentro["a"]
+    return dentro["b"]
+
+
+def construye(n):
+    # se lo lleva el llamante: no se libera
+    mio = [n, n]
+    return mio
+
+
+class Caja:
+    def __init__(self):
+        self.items = []
+
+    def mete(self, n):
+        guardo = [n]
+        self.items.append(guardo)
+        return len(self.items)
+
+
+def main():
+    total = 0
+    for i in range(500000):
+        total = total + procesar(i)
+    print("procesar", total)
+
+    # Ojo con el presupuesto: los *elementos* de un contenedor no se liberan
+    # (nivel 2), y el string que devuelve `etiquetar` es un temporal del
+    # llamante. Lo que esta parte comprueba es que `partes` —el contenedor— se
+    # libera; por eso son pocas vueltas.
+    n = 0
+    for i in range(2000):
+        n = n + len(etiquetar(i))
+    print("etiquetar", n)
+
+    m = 0
+    for i in range(500000):
+        m = m + temprano(i)
+    print("temprano", m)
+
+    fuera = construye(7)
+    print("construye", fuera)
+
+    c = Caja()
+    for i in range(3):
+        c.mete(i)
+    print("caja", c.items)
+
+
+main()

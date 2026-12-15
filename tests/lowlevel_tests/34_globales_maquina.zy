@@ -1,0 +1,29 @@
+# Module variables declared with a machine type (also ThreadLocal) keep it
+# when a function stores a value of another type (a bool): it converts going
+# in. A u64 is no i64 counter; Ptr[T](n) with n a u64.
+from zython.lowlevel import Ptr, ThreadLocal, i32, i64, u8, u64, wrap
+
+flag: ThreadLocal[i32] = 0
+g: i32 = 0
+
+
+def ok(n: i64) -> bool:
+    return n > 2
+
+
+def f(n: i64) -> i64:
+    global flag, g
+    joint: u64 = 7
+    joint = wrap(u64, joint * n)
+    p = Ptr[u8](((joint) * 32) // 1)
+    p[0] = 3
+    flag = ((n >= 4) and bool(ok(n)))
+    g = ((n >= 4) and bool(ok(n)))
+    picked: i64 = 0
+    for k in range(n):
+        if k & 1:
+            picked += 1
+    return p[0] + flag + g + picked
+
+
+print(f(5), f(1))

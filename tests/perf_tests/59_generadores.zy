@@ -1,0 +1,71 @@
+# Tuberia de generadores: leer, filtrar, transformar y agrupar por lotes, con
+# `yield`, `yield from`, enumerate, zip y un generador infinito cortado.
+
+
+def contar(desde):
+    n = desde
+    while True:
+        yield n
+        n = n + 1
+
+
+def toma(gen, k):
+    salida = []
+    for v in gen:
+        if len(salida) >= k:
+            break
+        salida.append(v)
+    return salida
+
+
+def pares(xs):
+    for x in xs:
+        if x % 2 == 0:
+            yield x
+
+
+def cuadrados(xs):
+    for x in xs:
+        yield x * x
+
+
+def lotes(xs, n):
+    lote = []
+    for x in xs:
+        lote.append(x)
+        if len(lote) == n:
+            yield lote
+            lote = []
+    if len(lote) > 0:
+        yield lote
+
+
+def aplanar(grupos):
+    for g in grupos:
+        yield from g
+
+
+def main():
+    print(toma(contar(5), 6))
+
+    nums = list(range(1, 21))
+    print(list(pares(nums)))
+    print(list(cuadrados(pares(nums))))
+
+    for i, lote in enumerate(lotes(nums, 6)):
+        print(i, lote, sum(lote))
+
+    print(list(aplanar(lotes(nums, 7))))
+
+    nombres = ["ana", "beto", "cris"]
+    edades = [31, 25, 47]
+    for n, e in zip(nombres, edades):
+        print(n, e)
+
+    total = 0
+    for v in cuadrados(pares(range(2000))):
+        total = total + v
+    print("total", total)
+
+
+main()

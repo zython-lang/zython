@@ -1,0 +1,14 @@
+class Bag:
+    items: list[int]
+    def __init__(self, items: list[int]):
+        self.items = items
+    def total(self) -> int:
+        s = 0
+        for v in self.items:
+            s += v
+        return s
+def main():
+    b = Bag([1, 2, 3])
+    print(b.total())
+    m: dict[str, str] = {"k": "v"}
+    print(m["k"])

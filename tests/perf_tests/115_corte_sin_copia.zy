@@ -1,0 +1,44 @@
+# `for x in xs[k:]` sin copiar la lista cuando nadie puede cambiarla durante
+# el bucle; con un cuerpo que la cambia, o con un alias, la copia de Python.
+
+
+def suma_desde(xs, k):
+    s = 0
+    for x in xs[k:]:
+        s += x
+    return s
+
+
+def cambia_durante():
+    xs = [1, 2, 3]
+    vistos = []
+    for x in xs[1:]:
+        xs.append(x * 10)
+        vistos.append(x)
+    return vistos, xs
+
+
+def con_alias():
+    xs = [1, 2, 3, 4]
+    ys = xs
+    vistos = []
+    for x in xs[2:]:
+        ys[3] = 99
+        vistos.append(x)
+    return vistos
+
+
+def negativos():
+    xs = [5, 6, 7, 8]
+    out = []
+    for x in xs[-2:]:
+        out.append(x)
+    for x in xs[10:]:
+        out.append(x)
+    return out
+
+
+print(suma_desde([1, 2, 3, 4, 5], 2), suma_desde([1, 2], 5))
+print(cambia_durante())
+print(con_alias())
+print(negativos())

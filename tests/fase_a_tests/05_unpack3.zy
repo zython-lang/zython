@@ -1,0 +1,8 @@
+def main():
+    xs = [1, 2]
+    ys = [0, *xs, 3]
+    print(ys)
+    d = {"a": 1}
+    e = {**d, "b": 2}
+    print(e["a"], e["b"], len(e))
+    print(sum([*xs, 10]))

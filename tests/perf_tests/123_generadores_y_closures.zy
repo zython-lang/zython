@@ -1,0 +1,39 @@
+# Integrados sobre generadores, map/filter con una función integrada, += sobre
+# un nonlocal y un def anidado con el nombre de un global.
+def g(n):
+    for i in range(n):
+        yield i * i
+print(sum(g(4)), max(g(4)), min(g(4)), any(g(3)), all(g(3)))
+print(sorted(g(3), reverse=True), set(g(3)) == {0, 1, 4})
+print(list(enumerate(g(3))), list(zip(g(2), g(3))), list(map(str, g(3))), list(filter(None, g(3))))
+print(sum(x for x in g(5)))
+print(max(g(4), key=lambda v: -v), min(g(0), default=-1))
+print(list(map(str, [1, 2])), list(map(abs, [-1, 2])), list(map(len, ["ab", "c"])))
+print(list(map(int, ["3", "4"])), list(map(float, [1, 2])))
+def f(s: str) -> int:
+    return sum(map(int, s.split()))
+print(f("1 2 3"), list(filter(None, [0, 1, "", "a"])), list(filter(bool, [0, 2])))
+for w in map(str, [7]):
+    print(w)
+def mk():
+    s = "a"
+    f = 1.5
+    def g(x):
+        nonlocal s, f
+        s += x
+        f *= 2
+        return s, f
+    return g
+gg = mk()
+gg("b")
+print(gg("c"))
+def mk2():
+    def h():
+        return 1
+    return h
+
+def h():
+    return 2
+
+f = mk2()
+print(f(), h())

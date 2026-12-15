@@ -1,0 +1,37 @@
+# Tabla de dispatch, closure que lee del entorno, y sorted/min/max con clave
+# compuesta.
+# Tabla de dispatch con funciones, closures que leen del entorno, y sorted con
+# varias claves.
+def sumar(a, b):
+    return a + b
+
+
+def restar(a, b):
+    return a - b
+
+
+def aplicar(op, a, b):
+    if op == "+":
+        return sumar(a, b)
+    if op == "-":
+        return restar(a, b)
+    return 0
+
+
+def main():
+    for op in ["+", "-", "?"]:
+        print(op, aplicar(op, 7, 3))
+
+    base = 10
+
+    def escalar(x):
+        return x * base
+
+    print([escalar(i) for i in range(4)])
+
+    gente = [("ana", 30), ("bea", 25), ("cris", 30)]
+    print(sorted(gente, key=lambda p: (-p[1], p[0])))
+    print(min(gente, key=lambda p: p[1]), max(gente, key=lambda p: p[1]))
+
+
+main()

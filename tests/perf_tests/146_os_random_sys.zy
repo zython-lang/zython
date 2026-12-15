@@ -1,0 +1,38 @@
+# os (makedirs, rename, walk, rmdir, errores de Python), random (sample,
+# choices, gauss...), sys (version_info, path, recursionlimit).
+import os
+os.makedirs("zz_tmp/a/b", exist_ok=True)
+open("zz_tmp/a/f.txt", "w").write("x")
+os.rename("zz_tmp/a/f.txt", "zz_tmp/a/g.txt")
+print(sorted(os.listdir("zz_tmp/a")))
+for root, dirs, files in os.walk("zz_tmp"):
+    print(root, sorted(dirs), sorted(files))
+os.remove("zz_tmp/a/g.txt")
+os.rmdir("zz_tmp/a/b"); os.rmdir("zz_tmp/a"); os.rmdir("zz_tmp")
+print(os.path.exists("zz_tmp"))
+import os
+try:
+    os.rmdir("no_such_dir_zz")
+except FileNotFoundError as e:
+    print("FNF", e)
+try:
+    os.mkdir(".")
+except FileExistsError as e:
+    print("FEE", e)
+print(os.path.join("a", "b", "c"), os.path.split("/x/y.txt"), os.name, os.cpu_count() > 0, len(os.urandom(4)))
+import random
+random.seed(1)
+xs = random.sample(range(10), 3)
+ys = random.choices([1, 2, 3], k=4)
+zs = random.choices("ab", weights=[1, 0], k=3)
+g = random.gauss(0, 1)
+print(len(xs), len(set(xs)), all(0 <= x < 10 for x in xs), len(ys), zs, type(g).__name__)
+print(sorted(random.sample([5, 6, 7], k=3)), 0 <= random.triangular(1, 3) <= 3, random.getrandbits(8) < 256, random.expovariate(2.0) >= 0)
+try:
+    random.sample([1, 2], 5)
+except ValueError as e:
+    print("ValueError", e)
+import sys
+print(sys.version_info[0], sys.version_info.major >= 3, type(sys.path).__name__, sys.version_info >= (3, 8))
+sys.setrecursionlimit(10000)
+print(sys.getrecursionlimit())

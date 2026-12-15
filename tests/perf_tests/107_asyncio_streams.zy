@@ -1,0 +1,71 @@
+# asyncio streams: un servidor de eco (`start_server`) y varios clientes
+# (`open_connection`) en el mismo programa, a la vez; `readline`, `read`,
+# `readexactly` (con su `IncompleteReadError`, un `EOFError`), `write`,
+# `drain`, `write_eof`, `close`, y una conexión rechazada.
+import asyncio
+
+
+async def eco(reader, writer):
+    while True:
+        linea = await reader.readline()
+        if not linea:
+            break
+        if linea == b"fin\n":
+            writer.write(b"adios\n")
+            await writer.drain()
+            break
+        writer.write(linea.upper())
+        await writer.drain()
+    writer.close()
+    await writer.wait_closed()
+
+
+async def cliente(puerto: int, nombre: str) -> str:
+    reader, writer = await asyncio.open_connection("127.0.0.1", puerto)
+    partes = []
+    for i in range(3):
+        writer.write((nombre + " " + str(i) + "\n").encode())
+        await writer.drain()
+        r = await reader.readline()
+        partes.append(r.decode().strip())
+    writer.write(b"fin\n")
+    await writer.drain()
+    partes.append((await reader.readline()).decode().strip())
+    print(nombre, reader.at_eof(), await reader.read(), reader.at_eof())
+    writer.close()
+    return ",".join(partes)
+
+
+async def grande(puerto: int) -> int:
+    reader, writer = await asyncio.open_connection("localhost", puerto)
+    # (Líneas por debajo del límite de 64 KiB de `readline` en Python.)
+    datos = (b"x" * 999 + b"\n") * 300
+    writer.write(datos)
+    await writer.drain()
+    r = await reader.readexactly(len(datos))
+    writer.write(b"fin\n")
+    await writer.drain()
+    await reader.readline()
+    try:
+        await reader.readexactly(10)
+    except EOFError:
+        print("incompleta")
+    writer.close()
+    return len(r)
+
+
+async def main():
+    servidor = await asyncio.start_server(eco, "127.0.0.1", 48517)
+    rs = await asyncio.gather(cliente(48517, "a"), cliente(48517, "b"), cliente(48517, "c"))
+    for r in rs:
+        print(r)
+    print(await grande(48517))
+    servidor.close()
+    await servidor.wait_closed()
+    try:
+        await asyncio.open_connection("127.0.0.1", 48518)
+    except ConnectionRefusedError:
+        print("rechazada")
+
+
+asyncio.run(main())

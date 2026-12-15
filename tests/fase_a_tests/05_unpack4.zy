@@ -1,0 +1,10 @@
+def main():
+    t = (1, 2, 3, 4)
+    a, *b = t
+    print(a, b)
+    *c, d = t
+    print(c, d)
+    e, *f, g = t
+    print(e, f, g)
+    h, i = 1, 2
+    print(h, i)

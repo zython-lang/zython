@@ -1,0 +1,5 @@
+def main():
+    for a, *b in [[1, 2, 3], [4, 5, 6]]:
+        print(a, b)
+    h, *i = (1, 2, 3)
+    print(h, i)

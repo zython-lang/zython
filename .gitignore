@@ -1,0 +1,57 @@
+# Build output
+zig-out/
+zig-out-zy/
+.zig-cache/
+zy-out/
+**/.build/
+**/.work/
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.exe
+*.wasm
+
+# Python caches (the stdlib and tests are also valid Python)
+__pycache__/
+*.pyc
+
+# Files written by tests and scratch programs while they run
+/*.txt
+/*.bin
+/tests/perf_tests/*.txt
+/tests/perf_tests/*.bin
+/tests/web_tests/zyff*/
+
+# Scratch programs kept locally, not part of any suite
+/tests/*.zy
+
+# Local-only: internal notes, research, backups and third-party tools
+/.docs/
+/.research/
+/.respaldo/
+/.herramientas/
+/.claude/
+/.agents/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Release archives: built by tools/release.sh, attached to GitHub Releases
+# and uploaded to the website, never versioned
+/dist/
+
+# Compiled benchmark binaries written by the benchmark scripts
+/tests/bench/pi/pi_*_codon
+/tests/bench/pi/pi_*_zython
+/tests/bench/pi/pi_arrays_*
+!/tests/bench/pi/*.py
+
+# Third-party code kept locally for reference, never published
+/codon-develop.zip
+/src_zinc/

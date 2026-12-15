@@ -1,0 +1,38 @@
+import socket
+import os
+
+
+# `with` sobre los objetos del runtime que en Python son gestores de contexto
+# sin tener __enter__/__exit__ propios: un fichero y un socket se cierran al
+# salir del bloque.
+
+
+def escribir(ruta, lineas):
+    with open(ruta, "w") as fh:
+        for l in lineas:
+            fh.write(l + "\n")
+
+
+def contar(ruta):
+    n = 0
+    with open(ruta) as fh:
+        for linea in fh:
+            n = n + len(linea)
+    return n
+
+
+def main():
+    escribir("tmp_zy_51.txt", ["uno", "dos", "tres"])
+    print(contar("tmp_zy_51.txt"))
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.connect(("127.0.0.1", 2))
+            print("conectado")
+        except OSError:
+            print("no se pudo")
+
+    os.remove("tmp_zy_51.txt")
+
+
+main()

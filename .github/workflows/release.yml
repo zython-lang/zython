@@ -1,0 +1,31 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds the packages for every platform (all
+# cross-compiled from Linux), writes SHA256SUMS and attaches them to a GitHub
+# release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up the toolchain
+        run: ./build.sh
+      - name: Build the packages
+        run: |
+          export PATH="$HOME/.zython/zig:$PATH"
+          tools/release.sh "${GITHUB_REF_NAME#v}" --no-site --out "dist/releases/${GITHUB_REF_NAME#v}"
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: false
+          body_path: CHANGELOG.md
+          files: |
+            dist/releases/*/zy-*
+            dist/releases/*/SHA256SUMS

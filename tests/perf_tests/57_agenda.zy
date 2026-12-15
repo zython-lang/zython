@@ -1,0 +1,74 @@
+# Agenda de eventos: fechas, orden por varias claves, agrupacion y formato de
+# un informe. Mezcla datetime, sorted con key y reverse, dicts de listas y
+# formato con % y f-strings.
+import datetime
+
+
+class Evento:
+    def __init__(self, titulo, dia, mes, prioridad):
+        self.titulo = titulo
+        self.dia = dia
+        self.mes = mes
+        self.prioridad = prioridad
+
+    def clave(self):
+        return self.mes * 100 + self.dia
+
+    def __repr__(self):
+        return "Evento(%s, %d/%d, p%d)" % (self.titulo, self.dia, self.mes, self.prioridad)
+
+
+MESES = ["", "ene", "feb", "mar", "abr", "may", "jun",
+         "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def agrupar_por_mes(eventos):
+    por_mes = {}
+    for e in eventos:
+        if e.mes not in por_mes:
+            por_mes[e.mes] = []
+        por_mes[e.mes].append(e)
+    return por_mes
+
+
+def informe(eventos):
+    lineas = []
+    por_mes = agrupar_por_mes(eventos)
+    for mes in sorted(por_mes.keys()):
+        delmes = por_mes[mes]
+        delmes.sort(key=lambda e: e.dia)
+        lineas.append(MESES[mes].upper() + " (" + str(len(delmes)) + ")")
+        for e in delmes:
+            lineas.append(f"  {e.dia:>2}  {e.titulo}  [p{e.prioridad}]")
+    return "\n".join(lineas)
+
+
+def main():
+    eventos = [
+        Evento("revision", 14, 3, 2),
+        Evento("entrega", 3, 3, 1),
+        Evento("viaje", 22, 5, 3),
+        Evento("reunion", 9, 5, 1),
+        Evento("cierre", 30, 3, 1),
+    ]
+
+    print(informe(eventos))
+    print()
+
+    urgentes = [e for e in eventos if e.prioridad == 1]
+    urgentes.sort(key=lambda e: e.clave())
+    print("urgentes:", urgentes)
+
+    por_prioridad = sorted(eventos, key=lambda e: e.prioridad, reverse=True)
+    print("por prioridad:", [e.titulo for e in por_prioridad])
+
+    d = datetime.date(2026, 3, 14)
+    print(d.isoformat(), d.year, d.month, d.day)
+
+    dias = 0
+    for e in eventos:
+        dias = dias + e.dia
+    print("suma de dias:", dias, "media:", dias / len(eventos))
+
+
+main()

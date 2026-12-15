@@ -1,0 +1,50 @@
+# multiprocessing.Queue y Pipe entre procesos: un anillo en memoria compartida
+# en vez de una tubería del kernel con pickle. Tuplas, listas, dicts, None.
+from multiprocessing import Process, Queue, Pipe
+
+
+def productor(q, n: int) -> None:
+    for i in range(n):
+        q.put((i, "dato-" + str(i), [i, i * 2]))
+    q.put({"fin": True, "grande": 2 ** 100})
+    q.put(None)
+
+
+def eco(c, n: int) -> None:
+    for _ in range(n):
+        m = c.recv()
+        c.send(m)
+    c.close()
+
+
+if __name__ == "__main__":
+    q = Queue()
+    N = 5000
+    p = Process(target=productor, args=(q, N))
+    p.start()
+    total = 0
+    ultimo = None
+    while True:
+        x = q.get()
+        if x is None:
+            break
+        if isinstance(x, dict):
+            print("dict:", x["fin"], x["grande"])
+            continue
+        total += x[0] + len(x[1]) + x[2][1]
+        ultimo = x
+    p.join()
+    print("cola:", total, ultimo, q.empty())
+
+    a, b = Pipe()
+    M = 3000
+    e = Process(target=eco, args=(b, M))
+    e.start()
+    ok = 0
+    for i in range(M):
+        a.send({"n": i, "s": "hola", "t": (i, None)})
+        r = a.recv()
+        if r["n"] == i and r["t"] == (i, None):
+            ok += 1
+    e.join()
+    print("tuberia:", ok, "de", M)

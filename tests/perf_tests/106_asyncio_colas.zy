@@ -1,0 +1,96 @@
+# asyncio: `Queue` (productor/consumidor, tamaño máximo, `join` y
+# `task_done`, `get_nowait`/`put_nowait` con sus excepciones), `Event` y
+# `wait_for` con y sin plazo vencido.
+import asyncio
+
+
+async def productor(q, n: int):
+    for i in range(n):
+        await q.put(i)
+    await q.put(-1)
+
+
+async def consumidor(q, nombre: str) -> int:
+    total = 0
+    while True:
+        v = await q.get()
+        q.task_done()
+        if v == -1:
+            break
+        total += v
+    print(nombre, "termina")
+    return total
+
+
+async def lento(d: float) -> str:
+    await asyncio.sleep(d)
+    return "hecho"
+
+
+async def espera_evento(e, nombre: str):
+    print(nombre, "espera")
+    await e.wait()
+    print(nombre, "despierta", e.is_set())
+
+
+async def trabajador(q4):
+    while not q4.empty():
+        v = await q4.get()
+        await asyncio.sleep(0)
+        print("trabajo", v)
+        q4.task_done()
+
+
+async def main():
+    q = asyncio.Queue(maxsize=3)
+    r = await asyncio.gather(productor(q, 100), consumidor(q, "c1"))
+    print(r[1], q.qsize(), q.empty(), q.full())
+
+    q2 = asyncio.Queue()
+    try:
+        q2.get_nowait()
+    except asyncio.QueueEmpty:
+        print("vacia")
+    q3 = asyncio.Queue(1)
+    q3.put_nowait("a")
+    try:
+        q3.put_nowait("b")
+    except asyncio.QueueFull:
+        print("llena")
+    print(q3.get_nowait())
+
+    q4 = asyncio.Queue()
+    for i in range(5):
+        q4.put_nowait(i * i)
+    t = asyncio.create_task(trabajador(q4))
+    await q4.join()
+    print("todo hecho")
+    await t
+
+    e = asyncio.Event()
+    print(e.is_set())
+
+    async def disparar():
+        await asyncio.sleep(0.01)
+        e.set()
+
+    await asyncio.gather(espera_evento(e, "a"), espera_evento(e, "b"), disparar())
+    e.clear()
+    print(e.is_set())
+
+    print(await asyncio.wait_for(lento(0.01), 1.0))
+    print(await asyncio.wait_for(lento(0.01), timeout=None))
+    try:
+        await asyncio.wait_for(lento(0.5), 0.02)
+    except TimeoutError:
+        print("plazo vencido")
+    try:
+        await asyncio.wait_for(lento(0.5), timeout=0.01)
+    except asyncio.TimeoutError:
+        print("plazo vencido 2")
+    # El bucle sigue sano después de abandonar una tarea.
+    await asyncio.sleep(0.02)
+    print(await asyncio.wait_for(lento(0.0), 0.5))
+
+
+asyncio.run(main())

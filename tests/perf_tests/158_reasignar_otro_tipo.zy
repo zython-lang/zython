@@ -1,0 +1,33 @@
+d = {"a": 1, "b": 22}
+out = []
+for k, v in d.items():
+    v = str(v) + "!"
+    out.append(k + v)
+print(out)
+for x in [1, 2, 3]:
+    x = "n%d" % x
+    print(x, end=" ")
+print()
+def f(n):
+    n = str(n)
+    return n + "?"
+print(f(5))
+y = 3
+y = "tres"
+print(y)
+def quote_plus(s, safe="", encoding=None, errors=None):
+    return s.replace(" ", "+") + safe
+
+def quote(s, safe="/", encoding=None, errors=None):
+    return s.replace(" ", "%20") + safe
+
+def urlencode(query, safe="", encoding=None, errors=None, quote_via=quote_plus):
+    out = []
+    for k, v in query.items():
+        k = quote_via(str(k), safe, encoding, errors)
+        v = quote_via(str(v), safe, encoding, errors)
+        out.append(k + "=" + v)
+    return "&".join(out)
+
+print(urlencode({"a b": 1, "c": "x y"}))
+print(urlencode({"a b": "1"}, quote_via=quote))

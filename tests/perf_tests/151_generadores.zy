@@ -1,0 +1,97 @@
+def sub():
+    yield 1
+    return 7
+def top():
+    r = yield from sub()
+    yield r
+print(list(top()))
+
+def avg():
+    total = 0.0
+    n = 0
+    for x in [1.0, 2.0, 6.0]:
+        total += x
+        n += 1
+        yield x
+    return total / n
+
+def agg():
+    a = yield from avg()
+    b = yield from avg()
+    yield a + b
+print(list(agg()))
+
+def names():
+    yield "a"
+    if len("xy") > 1:
+        return "long"
+    return "short"
+def outer():
+    res = yield from names()
+    print("got", res)
+    x = yield from [10, 20]
+    print("list ->", x)
+for v in outer():
+    print(v)
+class Tree:
+    def __init__(self, items):
+        self.items = items
+    def walk(self, pred):
+        scale = 10
+        def gen(lo):
+            for x in self.items:
+                if x < lo:
+                    continue
+                if pred(x):
+                    yield x * scale
+        return list(gen(2))
+print(Tree([1, 2, 3, 4, 5]).walk(lambda v: v % 2 == 1))
+def parse(xs):
+    def ints():
+        for s in xs:
+            try:
+                v = int(s)
+            except ValueError:
+                continue
+            yield v
+    return sum(ints())
+print(parse(["1", "x", "3"]))
+def fin():
+    i = 0
+    while True:
+        try:
+            if i > 2:
+                break
+            yield i
+        finally:
+            i += 1
+print(list(fin()))
+def chunks(data, n):
+    def gen():
+        for k in range(0, len(data), n):
+            yield data[k:k + n]
+    return [c for c in gen()]
+print(chunks([1, 2, 3, 4, 5], 2))
+def enum_types(db):
+    i = 0
+    while True:
+        ok = False
+        try:
+            c = db[i]
+            ok = True
+        except IndexError:
+            break
+        if ok:
+            yield c
+        i += 1
+print(list(enum_types([1, 2])))
+def outer(n):
+    def g(m):
+        for i in range(m):
+            yield i * 2
+    return list(g(n))
+print(outer(3))
+def b(n):
+    for i, d in [(0, 1), (2, 3)]:
+        yield d, i
+print(list(b(3)))

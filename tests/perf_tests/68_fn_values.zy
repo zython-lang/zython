@@ -1,0 +1,49 @@
+def doble(x):
+    return x * 2
+
+
+def cuadrado(x):
+    return x * x
+
+
+def saludar(nombre, signo="!"):
+    return "hola " + nombre + signo
+
+
+handlers = [doble, cuadrado]
+for h in handlers:
+    print(h(7))
+
+ops = {"doble": doble, "cuadrado": cuadrado}
+print(ops["cuadrado"](5), ops["doble"](2.5))
+
+
+def aplicar(f, v):
+    return f(v)
+
+
+print(aplicar(doble, 21), aplicar(cuadrado, 3))
+
+
+class Boton:
+    def __init__(self, al_pulsar):
+        self.al_pulsar = al_pulsar
+
+    def pulsar(self, v):
+        return self.al_pulsar(v)
+
+
+b = Boton(cuadrado)
+print(b.pulsar(9))
+
+
+def elegir(n):
+    if n > 0:
+        return doble
+    return cuadrado
+
+
+print(elegir(1)(10), elegir(-1)(10))
+g = saludar
+print(g("mundo"))
+print(str(doble).startswith("<function doble at 0x"))

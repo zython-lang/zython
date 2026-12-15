@@ -1,0 +1,8 @@
+# Enteros de ancho fijo: un literal que no cabe en 64 bits, aritmetica
+# nativa con literales y conversion desde el entero de Python.
+x: i128 = 2**100
+y: i128 = x * 3 + 7
+z: u64 = 18446744073709551615
+w: i8 = -128
+print(x, y, z, w)
+print(y // 5, y % 1000, x > 2**99)

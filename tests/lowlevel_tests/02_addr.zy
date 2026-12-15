@@ -1,0 +1,28 @@
+# addr(): pointers to locals, globals and fields with machine types.
+from zython.lowlevel import Ptr, addr
+
+def bump(p: Ptr[int]):
+    p[0] = p[0] + 1
+
+def main():
+    x: i64 = 41
+    bump(addr(x))
+    print(x)
+    y = 2.5
+    q = addr(y)
+    q[0] = 7.25
+    print(y)
+
+class P:
+    def __init__(self):
+        self.v: i64 = 3
+
+o = P()
+pv = addr(o.v)
+pv[0] = 99
+print(o.v)
+main()
+g: i64 = 10
+pg = addr(g)
+pg[0] = 11
+print(g)

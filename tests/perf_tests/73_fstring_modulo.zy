@@ -1,0 +1,6 @@
+# El formato de una f-string sobre un atributo de módulo (`math.pi`) o
+# sobre `__name__`, que el enlazador de módulos reescribe.
+import math
+x = math.pi
+print(f"{x:.3f}", f"{math.pi:.3f}", f"{math.e:>10.2f}|", f"{math.sqrt(2):.2f}")
+print(f"[{__name__:>12}]")

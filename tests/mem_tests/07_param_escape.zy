@@ -1,0 +1,57 @@
+# Escape entre funciones (FASE E, nivel 0): un contenedor creado en la vuelta
+# y pasado a una funcion que NO se lo queda se libera igual; si la funcion se
+# lo queda, no.
+#
+# maxrss_kb: 8000
+# yes_free: fila, nums
+# no_free: guardada, otra
+
+
+ALMACEN = []
+
+
+def suma(xs):
+    # solo lee: no retiene nada
+    t = 0
+    for v in xs:
+        t = t + v
+    return t
+
+
+def guardar(xs):
+    # se queda con el argumento
+    ALMACEN.append(xs)
+    return len(ALMACEN)
+
+
+def cuantos(xs):
+    # llama a otra que tampoco retiene: el punto fijo tiene que verlo
+    return suma(xs) + len(xs)
+
+
+def main():
+    total = 0
+    for i in range(300000):
+        fila = [i, i + 1, i + 2]
+        total = total + suma(fila)
+    print("suma", total)
+
+    total2 = 0
+    for i in range(300000):
+        nums = [i, i * 2]
+        total2 = total2 + cuantos(nums)
+    print("cuantos", total2)
+
+    for i in range(3):
+        guardada = [i, i]
+        guardar(guardada)
+    print("almacen", len(ALMACEN), ALMACEN)
+
+    caja = []
+    for i in range(3):
+        otra = [i]
+        caja.append(otra)
+    print("caja", caja)
+
+
+main()

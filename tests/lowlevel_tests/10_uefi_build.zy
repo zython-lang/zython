@@ -1,0 +1,15 @@
+# bare.boot on UEFI: a firmware application (BOOTX64.EFI / BOOTAA64.EFI) that
+# prints on the firmware console and waits for a key. Built for both.
+import bare.boot as boot
+
+def fib(n: int) -> int:
+    a = 0
+    b = 1
+    for i in range(n):
+        a, b = b, a + b
+    return a
+
+boot.uefi_print("Hello from Zython on UEFI\n")
+boot.uefi_print("fib(30) = ")
+boot.uefi_print("ok\n" if fib(30) == 832040 else "wrong\n")
+k = boot.uefi_wait_key()

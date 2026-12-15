@@ -1,0 +1,44 @@
+# Excepciones propias con jerarquia y mensaje calculado en super().__init__(),
+# captura por la clase base, y else/finally sobre variables del try.
+# Excepciones propias con jerarquia, mensaje calculado en super().__init__(),
+# captura por la clase base y else/finally.
+class ErrorCampo(Exception):
+    def __init__(self, campo, motivo):
+        super().__init__(campo + ": " + motivo)
+
+
+class ErrorGrave(ErrorCampo):
+    pass
+
+
+def validar(nombre, edad):
+    if len(nombre) < 2:
+        raise ErrorCampo("nombre", "muy corto")
+    if edad < 0:
+        raise ErrorGrave("edad", "negativa")
+    return nombre + "/" + str(edad)
+
+
+def probar(nombre, edad):
+    try:
+        r = validar(nombre, edad)
+    except ErrorGrave as e:
+        print("grave:", e)
+        return -1
+    except ErrorCampo as e:
+        print("campo:", e)
+        return 0
+    else:
+        print("ok:", r)
+        return 1
+    finally:
+        print("  fin de", nombre)
+
+
+def main():
+    print(probar("Ana", 30))
+    print(probar("A", 30))
+    print(probar("Bea", -1))
+
+
+main()

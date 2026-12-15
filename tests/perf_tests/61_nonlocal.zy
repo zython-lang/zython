@@ -1,0 +1,78 @@
+# nonlocal: la funcion anidada asigna la variable de la que la envuelve, y el
+# closure sobrevive a esa funcion. Incluye varios contadores independientes,
+# dos niveles de anidamiento y un acumulador.
+
+
+def contador(desde):
+    n = desde
+
+    def inc():
+        nonlocal n
+        n = n + 1
+        return n
+
+    return inc
+
+
+def acumulador():
+    total = 0
+    historia = []
+
+    def add(v):
+        nonlocal total
+        total = total + v
+        historia.append(total)
+        return total
+
+    return add
+
+
+def doble_nivel():
+    a = 1
+
+    def medio():
+        nonlocal a
+        a = a * 10
+
+        def dentro():
+            nonlocal a
+            a = a + 5
+            return a
+
+        dentro()
+        return a
+
+    return medio
+
+
+def main():
+    c = contador(0)
+    print(c(), c(), c())
+
+    # dos contadores no comparten estado
+    c1 = contador(100)
+    c2 = contador(200)
+    print(c1(), c2(), c1(), c2())
+
+    ac = acumulador()
+    print(ac(5), ac(10), ac(-3))
+
+    m = doble_nivel()
+    print(m(), m())
+
+    # nonlocal con string
+    def envoltura():
+        s = "a"
+
+        def pega(x):
+            nonlocal s
+            s = s + x
+            return s
+
+        return pega
+
+    p = envoltura()
+    print(p("b"), p("c"))
+
+
+main()

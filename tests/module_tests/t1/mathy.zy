@@ -1,0 +1,18 @@
+LIMIT = 10
+COUNTER = 0
+print("init mathy")
+
+def double(x):
+    return x * 2
+
+def over_limit(x):
+    return x > LIMIT
+
+class Box:
+    def __init__(self, v):
+        self.v = v
+    def get(self):
+        return self.v
+
+def _private(x):
+    return x - 1

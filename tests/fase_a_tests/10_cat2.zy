@@ -1,0 +1,9 @@
+def main():
+    print("a"
+          "b"
+          "c")
+    def f(s):
+        return s
+    print(f("x" "y"))
+    xs = ["a" "b", "c"]
+    print(xs)

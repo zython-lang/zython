@@ -1,0 +1,10 @@
+def f(a: int, b: float, c: str, d: bool) -> str:
+    return c
+def g(xs: list[str]) -> str:
+    return xs[0]
+def h(d: dict[str, list[int]]) -> int:
+    return d["a"][0]
+def main():
+    print(f(1, 1.0, "x", True))
+    print(g(["a"]))
+    print(h({"a": [7]}))

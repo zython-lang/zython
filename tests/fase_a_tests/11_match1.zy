@@ -1,0 +1,6 @@
+def main():
+    match = 1
+    case = 2
+    print(match + case)
+    match = match + case
+    print(match)

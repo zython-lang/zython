@@ -1,0 +1,15 @@
+# A Python int and a machine integer in x |= b and the bitwise operators:
+# the exact Python result, of any size.
+from zython.lowlevel import i64
+
+
+def g(a: int, b: i64):
+    x = a
+    x |= b
+    print(x)
+    print(a ^ b)
+    print(a & b)
+    print(a << 2)
+
+
+g(2**70 + 5, 3)

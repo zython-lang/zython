@@ -1,0 +1,50 @@
+def big_elems():
+    xs = [9223372036854775807, 9223372036854775807, -9223372036854775807]
+    t = 0
+    for x in xs:
+        t += x
+    return t
+
+def start_huge():
+    xs = [1, 2, 3]
+    t = 2 ** 130
+    for x in xs:
+        t += x
+    return t
+
+def two_accs(n):
+    xs = []
+    for i in range(n):
+        xs.append(i * 3)
+    s = 0
+    d = 0
+    for x in xs:
+        s += x
+        d -= x * 2
+    return (s, d)
+
+def with_print():
+    xs = [5, 6, 7]
+    t = 0
+    for x in xs:
+        t += x
+        print(x)
+    return t
+
+def with_break():
+    xs = [1, 2, 3, 4, 5]
+    t = 0
+    for x in xs:
+        if x > 3:
+            break
+        t += x
+    return t
+
+def main():
+    print(big_elems())
+    print(start_huge())
+    print(two_accs(1000))
+    print(with_print())
+    print(with_break())
+
+main()

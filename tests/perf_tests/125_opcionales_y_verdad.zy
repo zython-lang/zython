@@ -1,0 +1,57 @@
+# and/or con opcionales y números mezclados (dan un operando tal cual), y la
+# verdad de un opcional (None, o la de lo que guarda: "" y 0 son falsos).
+from typing import Optional, List
+def f(x: Optional[int]) -> List[int]:
+    return [x or 0]
+def g(x: Optional[int], y: int) -> Optional[int]:
+    return x and y
+def h(s: Optional[str]) -> str:
+    return s or "default"
+def k(x: Optional[float]) -> float:
+    return x or 1
+print(f(None), f(5), f(0), g(None, 3), g(2, 3), h(None), h("hi"), h(""), k(None), k(2.5))
+class B:
+    def __init__(self, v: int):
+        self.v = v
+    def __bool__(self) -> bool:
+        return self.v > 0
+class L:
+    def __init__(self, n: int):
+        self.n = n
+    def __len__(self) -> int:
+        return self.n
+class O:
+    pass
+def t(b: Optional[B], l: Optional[L], o: Optional[O], s: Optional[str], i: Optional[int]) -> str:
+    r = ""
+    for x in (b, l, o, s, i):
+        pass
+    r += "b" if b else "-"
+    r += "l" if l else "-"
+    r += "o" if o else "-"
+    r += "s" if s else "-"
+    r += "i" if i else "-"
+    return r
+print(t(B(1), L(2), O(), "x", 3), t(B(0), L(0), None, "", 0), t(None, None, None, None, None))
+def k3(x):
+    return x or 1
+def j(a, b):
+    return a and b
+print(k3(None), k3(2.5), k3(0.0), j(0, 2.5), j(1, 2.5), j(3, 4))
+def fn_(v: int) -> int:
+    if isinstance(v, list) and len(v) == 2 and v[0] == 1:
+        a = v[1]
+        return a
+    if isinstance(v, dict) and "k" in v:
+        return v["k"]
+    return v + 1
+class PP:
+    def __init__(self, x: int):
+        self.x = x
+def gn_(v: list[int]) -> int:
+    if isinstance(v, PP) and v.x == 1:
+        return 5
+    if isinstance(v, list) and len(v) == 1:
+        return v[0]
+    return 0
+print(fn_(3), gn_([7]))

@@ -1,0 +1,16 @@
+init ['textDocumentSync', 'hoverProvider', 'definitionProvider']
+diag []
+hover ```python
+def scale(p: Point, k: int) -> Point
+```
+
+Scale a point.
+def calc.py {'line': 0, 'character': 0}
+compl ['x', 'y', 'norm']
+local_hover ```python
+k: int
+```
+refs [(7, 20), (9, 23), (9, 32)]
+rename [(7, 4, 'resize'), (11, 7, 'resize')]
+diag2 [({'line': 14, 'character': 6}, "unsupported operand type(s) for +: 'int' and 'str'")]
+exit 0

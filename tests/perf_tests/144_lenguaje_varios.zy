@@ -1,0 +1,64 @@
+# Tuplas, zip, iteradores, dict.fromkeys, setdefault, sum de listas, pow modular,
+# repr de objetos, del + NameError, for/else, nombres de clase.
+t = (1, 2, 2, 3)
+print(t.count(2), t.index(3), t[::-1], (1, "a", 2.0)[::-1])
+
+for i in range(3):
+    pass
+else:
+    print("done", i)
+for i, (a, b) in enumerate(zip("xy", [1, 2])):
+    print(i, a, b)
+
+it = iter([1, 2])
+print(next(it), next(it), next(it, "end"))
+s = iter("ab")
+print(list(s))
+
+d = dict.fromkeys(["a", "b"], 0)
+g = {}
+g.setdefault("k", []).append(1)
+g.setdefault("k", []).append(2)
+e = {}
+e["x"] = "s"
+print(d, g, e)
+
+print(sum([[1], [2, 3]], []), list(zip([1, 2], "ab")), sum([0.5, 1.5]))
+
+print(divmod(7, 2), divmod(-7, 2), divmod(7.5, 2), pow(3, -1, 7), pow(2, 10, 1000))
+
+x = 1
+del x
+try:
+    print(x)
+except NameError as e:
+    print("NameError", e)
+
+class A:
+    @classmethod
+    def make(cls):
+        return cls.__name__
+    def who(self):
+        return self.__class__.__name__
+class B(A):
+    pass
+print(A.make(), B.make(), B().who(), A.__name__)
+
+class A:
+    def hi(self, n):
+        return "hi" * n
+a = A()
+print(getattr(a, "hi")(2), getattr(a, "nope", "dflt"), hasattr(a, "hi"))
+
+class S:
+    def __enter__(self):
+        return self
+    def __exit__(self, t, v, tb):
+        print(t.__name__ if t else None, t is ValueError)
+        return True
+with S():
+    raise ValueError("x")
+
+x = "a"
+print(type(x) is str, type(1) == int, type(x).__name__)
+

@@ -1,0 +1,14 @@
+def f(a, b, c):
+    return a + b + c
+def main():
+    xs = [1, 2, 3]
+    print(f(*xs))
+    s = {1, 2}
+    u = {0, *s, 3}
+    print(sorted(u))
+    d1 = {"a": 1, "b": 2}
+    d2 = {"b": 9, "c": 3}
+    m = {**d1, **d2}
+    print(m["a"], m["b"], m["c"], len(m))
+    ys = [*xs]
+    print(ys)

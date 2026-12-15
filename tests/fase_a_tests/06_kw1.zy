@@ -1,0 +1,7 @@
+def f(a, b=2, c=3):
+    return a * 100 + b * 10 + c
+def main():
+    print(f(1))
+    print(f(c=9, a=1))
+    print(f(1, c=9, b=8))
+    print(f(b=8, a=1, c=9))

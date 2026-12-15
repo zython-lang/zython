@@ -1,0 +1,59 @@
+# Reintentos con excepciones encadenadas y `raise ... from`, sobre una cola
+# simulada. Ejercita relanzar la misma excepcion guardada en una variable y
+# capturar por la clase base.
+
+
+class ErrorTransitorio(Exception):
+    pass
+
+
+class ErrorFatal(Exception):
+    pass
+
+
+class Servicio:
+    def __init__(self, fallos):
+        self.fallos = fallos
+        self.llamadas = 0
+
+    def pedir(self, clave):
+        self.llamadas = self.llamadas + 1
+        if clave == "prohibido":
+            raise ErrorFatal("clave prohibida: " + clave)
+        if self.llamadas <= self.fallos:
+            raise ErrorTransitorio("intento " + str(self.llamadas))
+        return clave.upper()
+
+
+def con_reintentos(srv, clave, maximo):
+    ultimo = None
+    intento = 0
+    while intento < maximo:
+        intento = intento + 1
+        try:
+            return srv.pedir(clave)
+        except ErrorTransitorio as e:
+            ultimo = e
+        except ErrorFatal as e:
+            return "fatal: " + str(e)
+    return "agotado tras " + str(maximo) + ": " + str(ultimo)
+
+
+def main():
+    a = Servicio(2)
+    print(con_reintentos(a, "hola", 5), a.llamadas)
+
+    b = Servicio(9)
+    print(con_reintentos(b, "hola", 3), b.llamadas)
+
+    c = Servicio(0)
+    print(con_reintentos(c, "prohibido", 3), c.llamadas)
+
+    d = Servicio(1)
+    try:
+        d.pedir("x")
+    except Exception as e:
+        print("base:", e)
+
+
+main()

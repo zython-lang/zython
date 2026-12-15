@@ -1,0 +1,45 @@
+# Lo mismo para strings, donde ademas hay trozos prestados: s[i] y s[a:b]
+# apuntan dentro del original, asi que liberarlo dejaria punteros colgando.
+#
+# yes_free: s1, s2, s5
+# no_free: s3, s4
+
+
+def main():
+    name = "base"
+
+    # cada bucle usa un nombre distinto para que el compilador pueda liberar
+    a = 0
+    for i in range(5):
+        s1 = "fila-" + str(i)
+        a += len(s1)
+    print(a)
+
+    b = 0
+    for i in range(5):
+        s2 = f"{name}-{i}-{i * 2}"
+        b += len(s2)
+    print(b)
+
+    kept = []
+    for i in range(5):
+        s3 = "x" + str(i)
+        kept.append(s3)
+    print(kept)
+
+    firsts = []
+    for i in range(5):
+        s4 = "abc" + str(i)
+        firsts.append(s4[3:])
+    print(firsts)
+
+    c = 0
+    for i in range(5):
+        s5 = "a" + str(i) + "-" + str(i * 3)
+        if s5 == "a1-3":
+            c += 100
+        c += len(s5)
+    print(c)
+
+
+main()

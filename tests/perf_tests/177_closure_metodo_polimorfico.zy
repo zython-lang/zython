@@ -1,0 +1,74 @@
+# A closure made in a method (with defaults) that stores into self, handed
+# to a method called on objects of several subclasses (tkinter's bind): it
+# captures self, the store is seen, and each class runs the version of the
+# method made for a call through any of them.
+class Misc:
+    def __init__(self):
+        self.handlers = {}
+
+    def _register(self, func, subst=None):
+        f = CallWrapper(func, subst, self).__call__
+        name = repr(id(f))
+        try:
+            func = func.__func__
+        except AttributeError:
+            pass
+        try:
+            name = name + func.__name__
+        except AttributeError:
+            pass
+        self.handlers[name] = f
+        return name
+
+    def bind(self, sequence=None, func=None, add=None):
+        if isinstance(func, str):
+            return func
+        if func:
+            return self._register(func)
+        return None
+
+
+class CallWrapper:
+    def __init__(self, func, subst, widget):
+        self.func = func
+        self.subst = subst
+        self.widget = widget
+
+    def __call__(self, *args):
+        if self.subst:
+            args = self.subst(*args)
+        return self.func(*args)
+
+
+class Frame(Misc):
+    pass
+
+
+class Label(Misc):
+    def __init__(self, text):
+        super().__init__()
+        self.text = text
+
+
+class App:
+    def __init__(self):
+        self.n = 0
+
+    def card(self, street, idx):
+        f = Frame()
+        lab = Label("x")
+
+        def focus_step(_e=None, s=street, i=idx):
+            self.n += i
+            return s
+
+        for w in (f, lab):
+            nm = w.bind("<Button-1>", focus_step)
+            print(nm.endswith("focus_step"))
+        for w in (f, lab):
+            for k, h in w.handlers.items():
+                print(h("ev"))
+        return self.n
+
+
+print(App().card("flop", 3))

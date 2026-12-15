@@ -1,0 +1,48 @@
+# The exact value of arithmetic on machine integers, nested (an i128 holds
+# it), and of a literal beyond 63 bits evaluated many times (one constant of
+# the program that nothing changes).
+from zython.lowlevel import Ptr, i32, i64, u8, u64, wrap
+
+
+def lowest(u: u64) -> i64:
+    # The lowest bit set, as C's ctz.
+    return (u & (~u + 1)).bit_length() - 1
+
+
+def mixed(a: u64, b: u64, c: i64, d: i32):
+    print(a + b + c, a - b - c, (a & b) | (c ^ d), -(a + b), ~(a - c))
+    print(a * b, a * c, (a + 1) * (b + 1), (a * d) & (b + c))
+    print((a + b).bit_length(), (a ^ c).bit_count(), (-(a + b)).bit_length())
+    x: u64 = a + b - b
+    print(x)
+
+
+def ptr_read():
+    p = Ptr[u64].stack(4)
+    p[0] = 18446744073709551615
+    p[1] = 9223372036854775808
+    p[2] = 4611686018427387904
+    s = 0
+    for i in range(3):
+        v: u64 = p[i]
+        s += v
+        p[3] = wrap(u64, p[3] + 11400714819323198485 + v)
+    print(s, p[3], lowest(p[1]), lowest(p[2]))
+
+
+def literal_loop():
+    total = 0
+    for i in range(5):
+        t = 123456789012345678901234567890
+        t += i
+        total += t
+        k = 9223372036854775807 + i
+        print(t, k)
+    print(total, 123456789012345678901234567890)
+
+
+mixed(18446744073709551615, 9223372036854775809, -5, -7)
+mixed(3, 5, 7, 11)
+ptr_read()
+literal_loop()
+print(lowest(1), lowest(12), lowest(1 << 63))

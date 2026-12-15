@@ -1,0 +1,5 @@
+def main():
+    s = ("abc"
+         "def")
+    print(s)
+    print("x" "y" + "z")

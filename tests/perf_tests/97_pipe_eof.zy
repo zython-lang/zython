@@ -1,0 +1,49 @@
+# `EOFError` en `conn.recv()` cuando todos los extremos de envío están
+# cerrados (por `close()` o porque el proceso que los tenía terminó).
+from multiprocessing import Pipe, Process
+
+
+def sin_cerrar(conn) -> None:
+    conn.send("ultimo")
+
+
+def productor(conn, n: int) -> None:
+    for i in range(n):
+        conn.send(i * i)
+    conn.close()
+
+
+if __name__ == "__main__":
+    lector, escritor = Pipe()
+    p = Process(target=productor, args=(escritor, 4))
+    p.start()
+    escritor.close()
+    total = 0
+    while True:
+        try:
+            v = lector.recv()
+        except EOFError:
+            print("fin del canal")
+            break
+        total += v
+        print("recibido", v)
+    p.join()
+    print("total", total)
+    a, b = Pipe()
+    a.send("hola")
+    a.close()
+    print(b.recv())
+    try:
+        b.recv()
+    except EOFError as e:
+        print("EOF", type(e).__name__)
+    c1, c2 = Pipe()
+    q = Process(target=sin_cerrar, args=(c2,))
+    q.start()
+    c2.close()
+    print(c1.recv())
+    try:
+        c1.recv()
+    except EOFError:
+        print("el hijo termino")
+    q.join()

@@ -1,0 +1,21 @@
+print(object)
+o = object()
+print(type(o).__name__, isinstance(5, object))
+def _make(cls, v):
+    return cls(v)
+def _twice(v):
+    return v * 2
+class P:
+    def __init__(self, v):
+        self.v = v
+    make = classmethod(_make)
+    twice = staticmethod(_twice)
+print(P.make(3).v, P.twice(4), P(1).twice(5))
+class Q(P):
+    def __init__(self, v):
+        super().__init__(v + 1)
+s = 0
+print(Q(1).v, super.__name__, classmethod.__name__, staticmethod.__name__)
+def f():
+    return super
+print(f() is super)

@@ -1,0 +1,27 @@
+# Campos opcionales: una lista enlazada. `self.sig = None` y despues `a.sig = b`
+# ensancha el campo a `?Nodo`; leer a traves de el lo desenvuelve, e `is`
+# compara identidad tambien cuando uno de los lados es opcional.
+class Nodo:
+    def __init__(self, v):
+        self.v = v
+        self.sig = None
+
+
+def main():
+    a = Nodo(1)
+    b = Nodo(2)
+    c = Nodo(3)
+    a.sig = b
+    b.sig = c
+    print(a.v, a.sig.v, a.sig.sig.v)
+    print(a.sig is b, b.sig is c, c.sig is None, a.sig is None)
+
+    total = 0
+    n = a
+    while n is not None:
+        total += n.v
+        n = n.sig
+    print(total)
+
+
+main()

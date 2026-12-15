@@ -1,0 +1,10 @@
+def pick(xs, i):
+    return xs[i]
+
+
+def val(d, k):
+    return d[k] + 1
+
+
+def ratio(a, b):
+    return a // b

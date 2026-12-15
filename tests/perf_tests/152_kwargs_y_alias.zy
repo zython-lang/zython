@@ -1,0 +1,67 @@
+class P:
+    def add(self, *names, action="store", nargs=None, default=None):
+        print(names, action, nargs, default)
+        return 1
+class G:
+    def __init__(self, p): self.p = p
+    def add(self, *names, **kwargs):
+        return self.p.add(*names, **kwargs)
+p = P()
+p.add("-x", action="count")
+g = G(p)
+g.add("--a", action="store_true")
+g.add("--b", default=3)
+def parse(rawdata):
+    startswith = rawdata.startswith
+    out = []
+    append = out.append
+    i = 0
+    while i < len(rawdata):
+        if startswith('<', i):
+            append(("tag", i))
+        i += 1
+    return out
+print(parse("a<b<c"))
+def words(s):
+    res = []
+    add = res.append
+    for w in s.split():
+        add(w.upper())
+    join = "-".join
+    return join(res)
+print(words("x y z"))
+class Q:
+    def __init__(self):
+        self.items = []
+    def go(self):
+        push = self.items.append
+        for k in range(3):
+            push(k * k)
+        return self.items
+print(Q().go())
+def r(x):
+    cls = type(x)
+    return cls.__name__
+print(r("s"), r(1), r([1]))
+A = 1
+B = 2
+_C = 3
+names = {v: k for k, v in globals().items() if isinstance(v, int) and not k.startswith("_")}
+print(sorted(names.items()))
+def init():
+    global TABLE
+    TABLE = {"x": 1}
+init()
+print(TABLE)
+import re
+class W:
+    rx = re.compile(r"[.!?]$")
+    def fix(self, chunks):
+        i = 0
+        out = 0
+        while i < len(chunks) - 1:
+            if chunks[i + 1] == " " and self.rx.search(chunks[i]):
+                out += 1
+            i += 1
+        return out
+print(W().fix(["Hi.", " ", "x", " "]))

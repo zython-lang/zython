@@ -1,0 +1,12 @@
+# `bytes` propio: literal b"...", repr b'...', índice, cortes, +, ==, hex,
+# bytes.fromhex, encode/decode y ficheros binarios ("rb"/"wb").
+b = b"hola\x00\xff"
+print(b, type(b).__name__, len(b), b[0], b[1:3])
+s = "año".encode()
+print(s, s.decode(), list(s))
+with open("t.bin", "wb") as f:
+    f.write(bytes([1, 2, 250]))
+with open("t.bin", "rb") as f:
+    d = f.read()
+print(d, len(d), d[2])
+print(b + b"!", b == b"hola\x00\xff", b.hex(), bytes.fromhex("0aff"))

@@ -1,0 +1,52 @@
+# `except ... as e` con excepciones del lenguaje: `e.args`, `str(e)`,
+# `repr(e)`, `type(e).__name__`, `isinstance(e, ...)` y `raise e`.
+class MiError(Exception):
+    def __init__(self, codigo, texto):
+        super().__init__(texto)
+        self.codigo = codigo
+
+
+def f(x):
+    if x < 0:
+        raise ValueError("negativo", x)
+    if x == 0:
+        raise MiError(7, "cero")
+    return 10 // x
+
+
+for v in (-1, 0, 5):
+    try:
+        print(f(v))
+    except ValueError as e:
+        print(type(e).__name__, e.args, str(e))
+    except MiError as e:
+        print(type(e).__name__, e.codigo, e.args, e)
+try:
+    [1][3]
+except IndexError as e:
+    print(type(e).__name__, e, e.args)
+try:
+    raise KeyError("k")
+except Exception as e:
+    print(repr(e))
+    print(isinstance(e, KeyError), isinstance(e, LookupError), isinstance(e, ValueError))
+    print(str(e), e.args)
+
+
+def g():
+    try:
+        raise ValueError("uno", 2)
+    except ValueError as e:
+        print("relanzo", e)
+        raise e
+
+
+try:
+    g()
+except Exception as e:
+    print("fuera", type(e).__name__, e.args, repr(e))
+try:
+    int("xx")
+except ValueError as e:
+    msg = str(e)
+    print(msg, len(msg), f"<{e}>", "E: " + str(e))

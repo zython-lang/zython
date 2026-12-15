@@ -1,0 +1,28 @@
+# @par: the names an iteration binds for itself (temporaries, inner loop
+# variables, accumulators reset each time) are its own, so the loop still
+# can run in parallel; a reduction read after the loop stays a reduction.
+import threading
+from zython.lowlevel import Ptr, f64
+
+def rows(n: int, m: int) -> tuple[float, int]:
+    out = Ptr[f64](n)
+    ids: set[int] = set()
+    total = 0.0
+    @par(num_threads=4)
+    for i in range(n):
+        acc = 0.0
+        for j in range(m):
+            x = (i * m + j) * 0.5
+            acc += x
+        out[i] = acc
+        total += acc
+        with critical():
+            ids.add(threading.get_ident())
+    s = 0.0
+    for i in range(n):
+        s += out[i]
+    out.free()
+    return s - total, len(ids)
+
+d, k = rows(4000, 50)
+print(d, k >= 1)

@@ -1,0 +1,33 @@
+# `@noalias` (C's `restrict`): the Ptr parameters of the function reach
+# memory no other one reaches, so its loops need no overlap checks; with
+# names, only those. The results are the same as without it.
+from zython.lowlevel import Ptr, f32, i64, noalias
+
+
+@noalias
+def axpy4(n: i64, k: f32, x: Ptr[f32], a: Ptr[f32], b: Ptr[f32], c: Ptr[f32], d: Ptr[f32]):
+    for i in range(n):
+        a[i] += x[i] * k
+        b[i] += x[i] * (k + 1.0)
+        c[i] += x[i] * (k + 2.0)
+        d[i] += x[i] * (k + 3.0)
+
+
+@noalias("out")
+def scaled(n: i64, out: Ptr[f32], src: Ptr[f32], k: f32) -> f32:
+    s: f32 = 0.0
+    for i in range(n):
+        out[i] = src[i] * k
+        s += out[i]
+    return s
+
+
+n = 100
+x = Ptr[f32](n)
+bufs = [Ptr[f32](n) for _ in range(4)]
+for i in range(n):
+    x[i] = i * 0.5
+axpy4(n, 2.0, x, bufs[0], bufs[1], bufs[2], bufs[3])
+print(bufs[0][99], bufs[1][99], bufs[2][99], bufs[3][99])
+o = Ptr[f32](n)
+print(scaled(n, o, x, 4.0), o[10])

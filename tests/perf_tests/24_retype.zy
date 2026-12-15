@@ -1,0 +1,45 @@
+# Reatar un nombre a otro tipo. En Python la variable anterior deja de ser
+# alcanzable; en Zig no se puede reatar un identificador, asi que el generador
+# declara otro al lado y el nombre pasa a referirse a el.
+def main():
+    # lista -> lista de otro tipo
+    xs = [1, 2]
+    print(xs, len(xs))
+    xs = ["a", "b"]
+    print(xs, xs[0])
+
+    # lista -> dict
+    d = [1]
+    d = {"k": 1}
+    print(d)
+
+    # dict -> lista, y uso despues
+    e = {"a": 1}
+    print(e)
+    e = [9, 8]
+    e.append(7)
+    print(e, sum(e))
+
+    # contenedor -> escalar
+    f = [1, 2]
+    f = 5
+    print(f + 1)
+
+    # escalar -> contenedor
+    g = 3
+    g = [g]
+    print(g)
+
+    # tres veces
+    h = [1]
+    h = ["x"]
+    h = {"z": 2}
+    print(h)
+
+    # reasignacion del mismo tipo: NO debe versionar
+    k = [1]
+    k = [2, 3]
+    print(k)
+
+
+main()

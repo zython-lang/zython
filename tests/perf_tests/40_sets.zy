@@ -1,0 +1,29 @@
+# Conjuntos (union, interseccion, diferencia, simetrica, issubset) y
+# agrupacion en un dict de listas.
+# Conjuntos y agrupacion.
+def main():
+    a = {1, 2, 3, 4}
+    b = {3, 4, 5}
+    print(sorted(a | b), sorted(a & b), sorted(a - b), sorted(a ^ b))
+    print(a.issubset({1, 2, 3, 4, 5}), {9} .isdisjoint(a))
+
+    palabras = ["ala", "oso", "arbol", "iglu", "oca"]
+    por_letra = {}
+    for w in palabras:
+        ini = w[0]
+        if ini not in por_letra:
+            por_letra[ini] = []
+        por_letra[ini].append(w)
+    for k in sorted(por_letra.keys()):
+        print(k, por_letra[k])
+
+    vistos = set()
+    unicos = []
+    for w in ["a", "b", "a", "c", "b"]:
+        if w not in vistos:
+            vistos.add(w)
+            unicos.append(w)
+    print(unicos, len(vistos))
+
+
+main()

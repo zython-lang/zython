@@ -1,0 +1,10 @@
+# type(x).__name__ / __qualname__, también sobre valores dinámicos.
+class Punto:
+    pass
+
+
+x = 2
+xs = [1, "a", 2.5, None]
+print(type(x).__name__, type(x ** -2).__name__, type("s").__name__, type(Punto()).__name__)
+print([type(v).__name__ for v in xs], type([1]).__name__, type({}).__name__)
+print(type(3.0).__qualname__, f"{type(x).__name__}!")

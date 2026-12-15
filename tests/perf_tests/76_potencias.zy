@@ -1,0 +1,18 @@
+# `**` y `pow` con enteros: exponente negativo literal da float, 0 ** -1 es
+# ZeroDivisionError, potencias grandes exactas.
+x = 2
+print(2 ** -1, (-2) ** -3, 10 ** -2, x ** -2, 3 ** 0, 0 ** 0)
+print(2 ** 100, 7 ** 21, (-3) ** 5)
+print(pow(2, -1), pow(3, 4, 5), pow(2, 10))
+try:
+    print(0 ** -1)
+except ZeroDivisionError as e:
+    print("ZeroDivisionError:", e)
+try:
+    print(0.0 ** -1)
+except ZeroDivisionError as e:
+    print("ZeroDivisionError:", e)
+n = 0
+for i in range(5):
+    n += 3 ** i
+print(n, 2 ** 1000 % 1000007)

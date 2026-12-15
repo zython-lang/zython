@@ -1,0 +1,1252 @@
+[
+ {
+  "files": [
+   "_py_abc.py",
+   "abc.py"
+  ],
+  "module": "abc",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 5,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/abc.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_abc/cpython/abc.py:107: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '_abc_init'",
+     8
+    ],
+    "status": "BUILD",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_abc/cpython/abc.py:107: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '_abc_init'",
+     9
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/11_text_adventure.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_abc/cpython/abc.py:107: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '_abc_init'",
+     8
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/23_geometry.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/features/40_abc.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [],
+  "module": "abc argparse codecs contextlib csv datetime enum fractions functools glob hmac importlib io logging pathlib platform pprint re shutil statistics string tempfile types typing unittest uuid warnings weakref  base64",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 0,
+  "state": "UNTESTED",
+  "tests": [],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "argparse.py"
+  ],
+  "module": "argparse",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_argparse/cpython/argparse.py:985: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: expected type '*main.zy_argparse___StoreAction', found 'main.ZyAny'",
+    11
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "base64.py"
+  ],
+  "module": "base64",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/base64.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "zy-out/main.zig:11452:12: error: expected type '[]const u8', found 'main.ZyBytes'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/26_micro_framework.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 15: expected 'flipped byte: ArchiveError: readme.txt: checksum mismatch', got '<end of output>'; TypeError: this dynamic value does not support item assignment",
+    "status": "DIFF",
+    "test": "tests/corpus/29_binary_archive.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "bdb.py"
+  ],
+  "module": "bdb",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; AttributeError: module 'sys' has no attribute 'monitoring'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "bz2.py"
+  ],
+  "module": "bz2",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 2,
+  "state": "GREEN",
+  "tests": [
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/bz2.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/150_compression_pickle.zy"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "code.py"
+  ],
+  "module": "code",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named 'traceback'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "codecs.py"
+  ],
+  "module": "codecs",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 1,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/codecs.py"
+   },
+   {
+    "before": "OK",
+    "info": "codecs.encode('x', 'utf-8') / codecs.lookup('utf-8'): LookupError: unknown encoding: utf-8 (the original needs the encodings package to register its search function)",
+    "status": "DIFF",
+    "test": "codecs.encode/lookup minimal use"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "collections/__init__.py"
+  ],
+  "module": "collections",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 14,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/139_collections.zy"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/140_namedtuple.zy"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:25: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '__zy_random_Random'",
+     3
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/03_log_analyzer.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:56: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '__zy_random_Random'",
+     6
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/06_event_simulation.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmpfh9hi79w/stdlib_collections/csv.py:148: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier 'zy_csv__Sniffer'",
+     8
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/08_csv_etl.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:177: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '__zy_random_Random'",
+     3
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/09_grid_game.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:153:35: unary '-' requires numeric operand",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/13_text_algorithms.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 1: expected 'loaded upper(enabled=True, min_length=5)', got '<end of output>'; timeout: the monitored command dumped core",
+    "status": "DIFF",
+    "test": "tests/corpus/14_plugin_system.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:9:1: no module named 'concurrent.futures'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/17_threads_pool.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmpfh9hi79w/stdlib_collections/re.py:1345: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: '_' used as an identifier without @\"_\" syntax",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/18_mini_sql.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:136: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '__zy_random_Random'",
+     3
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/19_stream_pipeline.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/features/39_dataclass_namedtuple_enum.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmpfh9hi79w/stdlib_collections/cpython/_pydecimal.py:622: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier 'cls'",
+     8
+    ],
+    "status": "BUILD",
+    "test": "tests/features/55_stdlib.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:2:1: no module named 'collections.abc'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/features/70_collections_abc.py"
+   }
+  ],
+  "unrelated": 7
+ },
+ {
+  "files": [
+   "contextlib.py"
+  ],
+  "module": "contextlib",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": "line 10: expected \"'captured\\\\n'\", got '<end of output>'; NameError: name 'sys' is not defined",
+    "status": "DIFF",
+    "test": "tools/stdlib_swap_usage/contextlib.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 1: expected 'loaded upper(enabled=True, min_length=5)', got '<end of output>'; AttributeError: 'Uppercase' object has no attribute '__class__'",
+    "status": "DIFF",
+    "test": "tests/corpus/14_plugin_system.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "zy-out/main.zig:17064:10: error: enum '@typeInfo(main.ZyAny).@\"union\".tag_type.?' has no member named 'bool'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/features/76_contextlib_copy_stats_json.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "contextvars.py"
+  ],
+  "module": "contextvars",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpfh9hi79w/stdlib_contextvars/cpython/contextvars.py:2:1: no module named '_contextvars'",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "csv.py"
+  ],
+  "module": "csv",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 3,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": "line 20: expected \"';' True\", got '<end of output>'; NameError: name 'dialect' is not defined",
+    "status": "DIFF",
+    "test": "tools/stdlib_swap_usage/csv.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "/usr/lib/zig/std/math.zig:1616:11: error: operator == not allowed for type 'main.ZyDict([]const u8,main.ZyAny).__ZEntry'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/08_csv_etl.py"
+   }
+  ],
+  "unrelated": 1
+ },
+ {
+  "files": [
+   "_pydatetime.py",
+   "datetime.py"
+  ],
+  "module": "datetime",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_datetime/cpython/_pydatetime.py:1781:13: 'datetime' object has no attribute '_hour' (not in __slots__)",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "dis.py"
+  ],
+  "module": "dis",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpu_faa4ph/stdlib_dis/cpython/dis.py:797: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier 'name'",
+    4
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "doctest.py"
+  ],
+  "module": "doctest",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named 'pdb'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "enum.py"
+  ],
+  "module": "enum",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 6,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/enum.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/corpus/05_bank_unittest.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_enum/itertools.py:39: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: expected type 'main.ZyInt', found 'main.ZyAny'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/11_text_adventure.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 17: expected \"namedtuple: Point(x=3, y=-4) Point(x=3, y=1) 7 Point(x=5, y=0) {'x': 3, 'y': -4}\", got '<end of output>'; AttributeError: type object 'Point' has no attribute '_fields'",
+    "status": "DIFF",
+    "test": "tests/corpus/28_oop_mixins.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/features/39_dataclass_namedtuple_enum.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "fractions.py"
+  ],
+  "module": "fractions",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_fractions/cpython/fractions.py:714: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '_mod'",
+    5
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "functools.py"
+  ],
+  "module": "functools",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 10,
+  "state": "GREEN",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/functools.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/141_funciones_valor.zy"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/corpus/05_bank_unittest.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:131: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: expected type 'main.ZyInt', found '*main.ZyInt'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/12_solvers.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 1: expected 'loaded upper(enabled=True, min_length=5)', got '<end of output>'; AttributeError: 'Uppercase' object has no attribute '__class__'",
+    "status": "DIFF",
+    "test": "tests/corpus/14_plugin_system.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/corpus/15_number_theory.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 1: expected \"cleaning: {'missing': 20, 'spikes': 10}\", got '<end of output>'; AttributeError: module 'random' has no attribute 'Random'",
+    "status": "DIFF",
+    "test": "tests/corpus/19_stream_pipeline.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/corpus/23_geometry.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:70:2: a decorator must return its argument or a function defined inside it",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/features/16_decorators_functools.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/features/55_stdlib.py"
+   }
+  ],
+  "unrelated": 4
+ },
+ {
+  "files": [
+   "glob.py"
+  ],
+  "module": "glob",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 2,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_glob/cpython/glob.py:214: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: value of type 'bool' ignored",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tools/stdlib_swap_usage/glob.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_glob/cpython/glob.py:214: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: value of type 'bool' ignored",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "gzip.py"
+  ],
+  "module": "gzip",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 1,
+  "state": "GREEN",
+  "tests": [
+   {
+    "before": "BUILD",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/150_compression_pickle.zy"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "hmac.py"
+  ],
+  "module": "hmac",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 2,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": [
+     "zy-out/main.zig:11452:12: error: expected type '[]const u8', found 'main.ZyBytes'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/26_micro_framework.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 5: expected 'dd696f0644cab7b29da3485019a14760309158b646c88d66edf3ff6066a55ddf 6559888d457d460', got '<end of output>'; TypeError: object.__new__() called with unsupported arguments",
+    "status": "DIFF",
+    "test": "tests/features/75_hmac.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "importlib/__init__.py",
+   "importlib/_abc.py",
+   "importlib/_bootstrap.py",
+   "importlib/_bootstrap_external.py",
+   "importlib/abc.py",
+   "importlib/machinery.py",
+   "importlib/readers.py",
+   "importlib/simple.py",
+   "importlib/util.py",
+   "importlib/metadata/__init__.py",
+   "importlib/metadata/_adapters.py",
+   "importlib/metadata/_collections.py",
+   "importlib/metadata/_functools.py",
+   "importlib/metadata/_itertools.py",
+   "importlib/metadata/_meta.py",
+   "importlib/metadata/_text.py",
+   "importlib/metadata/diagnose.py",
+   "importlib/resources/__init__.py",
+   "importlib/resources/_adapters.py",
+   "importlib/resources/_common.py",
+   "importlib/resources/_functional.py",
+   "importlib/resources/_itertools.py",
+   "importlib/resources/abc.py",
+   "importlib/resources/readers.py",
+   "importlib/resources/simple.py"
+  ],
+  "module": "importlib",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named '_imp'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "_pyio.py",
+   "io.py"
+  ],
+  "module": "io",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named '_io'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "logging/__init__.py",
+   "logging/config.py",
+   "logging/handlers.py"
+  ],
+  "module": "logging",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_logging/_thread.py:38:25: this construct is not supported yet: threading.Thread(...)",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "_opcode_metadata.py",
+   "opcode.py"
+  ],
+  "module": "opcode",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 1,
+  "state": "GREEN",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/opcode.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "operator.py"
+  ],
+  "module": "operator",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "BUILD",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/141_funciones_valor.zy"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:119: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier 'key'",
+     6
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/08_csv_etl.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmp9_1iuw3n/stdlib_operator/_operator.py:27: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: member function expected 2 argument(s), found 1",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/19_stream_pipeline.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmp9_1iuw3n/stdlib_operator/cpython/_pydecimal.py:919: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: expected type 'main.ZyAny', found 'main.ZyInt'",
+     7
+    ],
+    "status": "BUILD",
+    "test": "tests/features/55_stdlib.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "pathlib/__init__.py",
+   "pathlib/_local.py",
+   "pathlib/_os.py",
+   "pathlib/types.py"
+  ],
+  "module": "pathlib",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_pathlib/cpython/ntpath.py:534: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: use of undeclared identifier '_getfullpathname'",
+    9
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "pdb.py"
+  ],
+  "module": "pdb",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named 'bdb'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "pkgutil.py"
+  ],
+  "module": "pkgutil",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named 'importlib.util'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "platform.py"
+  ],
+  "module": "platform",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 0,
+  "state": "UNTESTED",
+  "tests": [],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "pprint.py"
+  ],
+  "module": "pprint",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 1,
+  "state": "GREEN",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/pprint.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "py_compile.py"
+  ],
+  "module": "py_compile",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named 'importlib._bootstrap_external'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "re/__init__.py",
+   "re/_casefix.py",
+   "re/_compiler.py",
+   "re/_constants.py",
+   "re/_parser.py"
+  ],
+  "module": "re",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ModuleNotFoundError: No module named '_sre'",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "shutil.py"
+  ],
+  "module": "shutil",
+  "probe": {
+   "info": [
+    "error: /tmp/tmp7keqsj6o/stdlib_shutil/cpython/shutil.py:833: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: cannot assign to constant",
+    7
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "statistics.py"
+  ],
+  "module": "statistics",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; SystemError: switch on corrupt value",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "string/__init__.py",
+   "string/templatelib.py"
+  ],
+  "module": "string",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_string/cpython/string/__init__.py:108: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: struct 'main.zy_string__Template' has no member named 'pattern'",
+     3
+    ],
+    "status": "BUILD",
+    "test": "tools/stdlib_swap_usage/string.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/143_modulos_stdlib.zy"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_string/cpython/string/__init__.py:108: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: struct 'main.zy_string__Template' has no member named 'pattern'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/21_report_templates.py"
+   },
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tests/features/55_stdlib.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "struct.py"
+  ],
+  "module": "struct",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/struct.py"
+   },
+   {
+    "before": "OK",
+    "info": null,
+    "status": "OK",
+    "test": "tests/perf_tests/149_modulos_nuevos.zy"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: main.py:134: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: expected 'an identifier', found 'packed'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/29_binary_archive.py"
+   },
+   {
+    "before": "BUILD",
+    "info": [
+     "error: /tmp/tmpk5175k3j/stdlib_struct/cpython/operator.py:97: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: no field or member function named '__index__' in 'main.ZyInt'",
+     2
+    ],
+    "status": "BUILD",
+    "test": "tests/features/66_gettext_linecache.py"
+   }
+  ],
+  "unrelated": 1
+ },
+ {
+  "files": [
+   "sysconfig/__init__.py",
+   "sysconfig/__main__.py"
+  ],
+  "module": "sysconfig",
+  "probe": {
+   "info": [
+    "/usr/lib/zig/std/math.zig:1616:11: error: operator == not allowed for type 'main.ZyDict([]const u8,[]const u8).__ZEntry'",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "tempfile.py"
+  ],
+  "module": "tempfile",
+  "probe": {
+   "info": "line 1: expected 'ok', got '<end of output>'; ImportError: cannot import name 'Random' from 'random' (unknown location)",
+   "status": "DIFF"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "types.py"
+  ],
+  "module": "types",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpi2jdamva/stdlib_types/cpython/types.py:36: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: no field or member function named 'close' in 'main.ZyFn'",
+    2
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "typing.py"
+  ],
+  "module": "typing",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpmo7eoq58/stdlib_typing/cpython/typing.py:391: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: type 'void' not a function",
+    3
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "unittest/__init__.py",
+   "unittest/__main__.py",
+   "unittest/_log.py",
+   "unittest/async_case.py",
+   "unittest/case.py",
+   "unittest/loader.py",
+   "unittest/main.py",
+   "unittest/mock.py",
+   "unittest/result.py",
+   "unittest/runner.py",
+   "unittest/signals.py",
+   "unittest/suite.py",
+   "unittest/util.py"
+  ],
+  "module": "unittest",
+  "probe": {
+   "info": [
+    "error: /tmp/tmpdr71rllm/stdlib_unittest/_thread.py:38:25: this construct is not supported yet: threading.Thread(...)",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "urllib/__init__.py",
+   "urllib/error.py",
+   "urllib/parse.py",
+   "urllib/request.py",
+   "urllib/response.py",
+   "urllib/robotparser.py"
+  ],
+  "module": "urllib",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 4,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": null,
+    "status": "OK",
+    "test": "tools/stdlib_swap_usage/urllib.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmp0nohjswd/stdlib_urllib/cpython/urllib/request.py:1851:25: expected ':' after except",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/10_http_api.py"
+   },
+   {
+    "before": "DIFF",
+    "info": [
+     "zy-out/main.zig:11509:12: error: expected type '[]const u8', found 'main.ZyBytes'",
+     1
+    ],
+    "status": "BUILD",
+    "test": "tests/corpus/26_micro_framework.py"
+   },
+   {
+    "before": "DIFF",
+    "info": "line 1: expected \"ParseResult(scheme='http', netloc='user:pw@Host.COM:8080', path='/p/a', params='\", got \"_ParseResultBase(scheme='http', netloc='user:pw@Host.COM:8080', path='/p/a', par\"; SystemError: access of union field 'int' while field 'str' is active",
+    "status": "DIFF",
+    "test": "tests/features/63_urllib_parse.py"
+   }
+  ],
+  "unrelated": 0
+ },
+ {
+  "files": [
+   "uuid.py"
+  ],
+  "module": "uuid",
+  "probe": {
+   "info": [
+    "error: /tmp/tmp7keqsj6o/stdlib_uuid/cpython/uuid.py:94:14: _simple_enum() needs an enumeration class",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "_py_warnings.py",
+   "warnings.py"
+  ],
+  "module": "warnings",
+  "probe": {
+   "info": [
+    "error: /tmp/tmp7keqsj6o/stdlib_warnings/cpython/_py_warnings.py:352:9: this construct is not supported yet: try_stmt",
+    1
+   ],
+   "status": "BUILD"
+  },
+  "state": "BLOCKED",
+  "tests": []
+ },
+ {
+  "files": [
+   "weakref.py"
+  ],
+  "module": "weakref",
+  "probe": {
+   "info": null,
+   "status": "OK"
+  },
+  "ran": 1,
+  "state": "TESTS-FAIL",
+  "tests": [
+   {
+    "before": "DIFF",
+    "info": [
+     "error: /tmp/tmpmo7eoq58/stdlib_weakref/cpython/weakref.py:490: Zython generated code that does not compile for this line (a Zython bug; please report it) | note: zig: type 'main.ZyAny' not a function",
+     3
+    ],
+    "status": "BUILD",
+    "test": "tools/stdlib_swap_usage/weakref.py"
+   }
+  ],
+  "unrelated": 0
+ }
+]

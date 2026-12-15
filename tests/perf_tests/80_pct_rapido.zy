@@ -1,0 +1,6 @@
+# Formato con %: los formatos literales simples van como f-strings (%s, %d
+# de enteros, %%); el resto por el formateador general.
+n = 42
+s = "mundo"
+print("hola %d" % n, "a %s b %i c %%" % (s, n), "%s" % [1, 2], "%d%%" % 5, "sin nada" % ())
+print("%s y %s" % (1.5, None), "%d" % True, "%5d|" % n, "%.2f" % 3.14159, "%d" % -7, "%s-%s" % ("a", "b"))

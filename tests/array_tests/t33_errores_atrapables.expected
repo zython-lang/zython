@@ -1,0 +1,6 @@
+ValueError operands could not be broadcast together with shapes (3,) (4,) 
+IndexError index 5 is out of bounds for axis 0 with size 3
+ValueError ValueError
+ValueError ValueError
+ValueError The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+[0.0, 7.0, 0.0] [1.0, 8.0, 1.0]

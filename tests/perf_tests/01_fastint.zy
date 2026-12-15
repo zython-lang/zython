@@ -1,0 +1,97 @@
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+def fact(n):
+    r = 1
+    while n > 1:
+        r = r * n
+        n -= 1
+    return r
+
+def fact_rec(n):
+    if n <= 1:
+        return 1
+    return n * fact_rec(n - 1)
+
+def fibi(n):
+    a = 0
+    b = 1
+    for i in range(n):
+        t = a + b
+        a = b
+        b = t
+    return a
+
+def divs(a, b):
+    return a // b + a % b * 1000
+
+def is_even(n):
+    if n == 0:
+        return 1
+    return is_odd(n - 1)
+
+def is_odd(n):
+    if n == 0:
+        return 0
+    return is_even(n - 1)
+
+def collatz(n):
+    steps = 0
+    while n != 1:
+        if n % 2 == 0:
+            n = n // 2
+        else:
+            n = 3 * n + 1
+        steps += 1
+    return steps
+
+def clamp(x, lo, hi):
+    return lo if x < lo else (hi if x > hi else x)
+
+def between(a, b, c):
+    if a < b < c:
+        return 1
+    return 0
+
+def neg(x):
+    return -x
+
+def sq(x):
+    return x * x
+
+def powmod(b, e, m):
+    r = 1
+    b = b % m
+    while e > 0:
+        if e % 2 == 1:
+            r = r * b % m
+        e = e // 2
+        b = b * b % m
+    return r
+
+def countdown(n):
+    s = 0
+    for i in range(n, 0, -3):
+        s = s + i
+    return s
+
+def main():
+    print(fib(30))
+    print(fibi(92), fibi(93), fibi(150))
+    print(fact(20), fact(21), fact(30))
+    print(fact_rec(20), fact_rec(25))
+    print(divs(7, 2), divs(-7, 2), divs(7, -2), divs(-7, -2))
+    print(is_even(501), is_odd(501))
+    print(collatz(27), collatz(9780657630))
+    print(clamp(5, 0, 3), clamp(-5, 0, 3), clamp(2, 0, 3))
+    print(between(1, 2, 3), between(3, 2, 1))
+    print(neg(5), neg(-9223372036854775807))
+    print(sq(3037000499), sq(3037000500), sq(-4611686018427387904))
+    print(powmod(2, 100, 1000000007), powmod(3, 200, 4294967311))
+    print(countdown(10), countdown(0))
+    big = 9223372036854775807
+    print(sq(big), neg(big + 1), fib(big - big + 10))
+
+main()

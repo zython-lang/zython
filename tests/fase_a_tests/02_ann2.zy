@@ -1,0 +1,7 @@
+def main():
+    xs: list[int] = [1, 2, 3]
+    m: dict[str, int] = {"a": 1}
+    t: tuple[int, int] = (1, 2)
+    u: tuple[int, ...] = (1, 2, 3)
+    s: set[int] = {1, 2}
+    print(len(xs), len(m), t[0], len(u), len(s))

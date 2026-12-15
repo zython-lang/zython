@@ -1,0 +1,7 @@
+from zython.lowlevel import checkfree
+
+@checkfree
+def bad_idx(xs, i):
+    return xs[i]
+
+print(bad_idx([1, 2, 3], 1))

@@ -1,0 +1,52 @@
+from zython.lowlevel import checkfree
+
+@checkfree
+def sum_list(xs):
+    total = 0
+    for i in range(len(xs)):
+        total += xs[i]
+    return total
+
+@checkfree
+def sum_ba(n):
+    buf = bytearray(n)
+    for i in range(n):
+        buf[i] = i % 251
+    total = 0
+    for i in range(len(buf)):
+        total += buf[i]
+    return total
+
+@checkfree
+def dot_assert(a, b):
+    assert len(a) == len(b)
+    s = 0
+    for i in range(len(a)):
+        s += a[i] * b[i]
+    return s
+
+@checkfree
+def pair_sum(xs):
+    s = 0
+    for i in range(len(xs) - 1):
+        s += xs[i] + xs[i + 1]
+    return s
+
+@checkfree
+def check_bytes(data, k):
+    if 0 <= k and k < len(data):
+        return data[k]
+    return -1
+
+def oob_still_raises(xs, i):
+    try:
+        return xs[i]
+    except IndexError:
+        return -999
+
+print(sum_list([10, 20, 30, 40]))
+print(sum_ba(10))
+print(dot_assert([1, 2, 3], [4, 5, 6]))
+print(pair_sum([1, 2, 3, 4]))
+print(check_bytes(b"ABCD", 2), check_bytes(b"ABCD", 9))
+print(oob_still_raises([1, 2], 5), oob_still_raises([1, 2], -1))

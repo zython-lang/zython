@@ -1,0 +1,70 @@
+# Cadenas y vistas: cuando se puede soltar un texto y cuando no.
+#
+# En Zython `s[i]`, `s.strip()` y los trozos de `split` apuntan **dentro** de
+# la cadena original, sin copiarla. Soltar la original mientras alguien guarda
+# un trozo dejaria ese trozo leyendo memoria devuelta, y la salida saldria
+# corrupta. Cada bloque de abajo mezcla un caso que se puede soltar con uno que
+# no, y la salida tiene que coincidir con Python.
+#
+# maxrss_kb: 7500
+
+
+GUARDADOS: list[str] = []
+POR_CLAVE: dict[str, int] = {}
+
+
+def primera(s):
+    # Devuelve una vista: el parametro se queda.
+    return s[0]
+
+
+def limpia(s):
+    # Otra vista.
+    return s.strip()
+
+
+def mide(s):
+    # Solo lee: el parametro no se queda.
+    return len(s) + (1 if s == "x" else 0)
+
+
+def propia(s):
+    # Una copia: el parametro no se queda, y lo que devuelve es nuevo.
+    return s + ""
+
+
+def construye(i):
+    # Siempre una cadena nueva.
+    return "<p>" + str(i) + "</p>"
+
+
+def main():
+    total = 0
+    i = 0
+    while i < 200000:
+        linea = "  fila " + str(i) + "  "
+        total = total + mide(linea)
+        # Cada 50000 vueltas se guarda una vista y una clave: esas lineas no
+        # pueden soltarse.
+        if i % 50000 == 0:
+            GUARDADOS.append(limpia(linea))
+            GUARDADOS.append(primera(linea))
+            POR_CLAVE[linea] = i
+        # Una clave copiada: la linea si puede soltarse.
+        if i % 50000 == 1:
+            POR_CLAVE[propia(linea)] = -i
+        # Una cadena que nace y muere dentro de un `if`.
+        if i % 2 == 0:
+            pagina = construye(i)
+            total = total + mide(pagina)
+        i = i + 1
+    print(total)
+    print(GUARDADOS)
+    claves = []
+    for k in POR_CLAVE:
+        claves.append(k)
+    claves.sort()
+    print(claves)
+
+
+main()

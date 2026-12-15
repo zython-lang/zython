@@ -1,0 +1,6 @@
+def main():
+    b = b"bytes"
+    print(len(b))
+    rb = r"C:\path\to"
+    print(rb)
+    print(f"v={1 + 1}")

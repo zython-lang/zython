@@ -1,0 +1,36 @@
+# Inventario: objetos en un dict, informe ordenado, comprehension y lambdas
+# cuyo parametro choca con un local (Zig prohibe el sombreado, Python no).
+# Inventario: objetos en dict, ordenacion por clave compuesta, informe.
+class Articulo:
+    def __init__(self, nombre, precio, stock):
+        self.nombre = nombre
+        self.precio = precio
+        self.stock = stock
+
+    def valor(self):
+        return self.precio * self.stock
+
+    def __repr__(self):
+        return "Articulo(" + self.nombre + ")"
+
+
+def main():
+    inv = {}
+    datos = [("tuerca", 0.5, 100), ("tornillo", 0.25, 400), ("brida", 1.5, 20)]
+    for nombre, precio, stock in datos:
+        inv[nombre] = Articulo(nombre, precio, stock)
+
+    total = 0.0
+    for nombre in sorted(inv.keys()):
+        a = inv[nombre]
+        total += a.valor()
+        print(nombre.ljust(10), str(a.stock).rjust(4), "%8.2f" % a.valor())
+    print("total %.2f" % total)
+
+    caros = [a for a in inv.values() if a.precio > 0.4]
+    caros.sort(key=lambda a: -a.valor())
+    print(caros)
+    print(max(inv.values(), key=lambda a: a.valor()).nombre)
+
+
+main()

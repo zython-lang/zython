@@ -1,0 +1,63 @@
+# re (expresiones regulares) y lo que su implementación exigió del compilador:
+# opcionales usados como valor, especializaciones con listas vacías y
+# argumentos por defecto, lambdas cuyo cuerpo lanza.
+import re
+m = re.search(r"(\d+)-(\d+)", "tel 10-20 x")
+print(m.group(0), m.group(1), m.span(), m.start(2))
+print(re.findall(r"\d+", "a1 b22 c333"))
+print(re.sub(r"\s+", " ", "a   b \t c"))
+print(re.split(r"[,;]\s*", "a, b;c"))
+p = re.compile(r"(?P<user>\w+)@(?P<host>\w+)")
+for mm in p.finditer("joe@x ann@y"):
+    print(mm.group("user"), mm["host"], mm.groupdict())
+print(re.match("a", "b"), bool(re.fullmatch(r"\w+", "abc")))
+print(re.escape("1.5*2"))
+text = "John: 555-1234, Mary: 555-9876"
+print(re.findall(r"(\w+): (\d+)-(\d+)", text))
+m = re.search(r"(\w+): (\d+)", text)
+print(m.group(1, 2), m.groups(), m.lastindex)
+print(re.split(r"(-)", "a-b-c"), re.split(r"(x)?-", "a-bx-c"))
+print(re.sub(r"(\d+)", lambda mm: str(int(mm.group(1)) * 2), "a1 b22"))
+def up(mm):
+    return mm.group(0).upper()
+print(re.sub(r"[aeiou]", up, "hello world", count=2))
+pat = re.compile(r"(\d+)\.(\d+)")
+print(pat.findall("1.5 and 22.75"), pat.sub(r"\2,\1", "3.14"), pat.groups, pat.pattern)
+print(re.findall(r"^\w", "ab\ncd", re.MULTILINE), re.findall(r"A", "aA", re.I))
+try:
+    re.compile("(unclosed")
+except re.error as e:
+    print("error:", e)
+words = re.compile(r"\b\w+\b")
+print(len(words.findall("The quick brown fox")), [x.span() for x in words.finditer("hi there")])
+print(re.match(r"(?P<first>\w+) (?P<last>\w+)", "Jane Doe").groupdict())
+print(re.subn(r"o", "0", "foo boo"), re.fullmatch(r"\d+", "123x"))
+s = "x=1, y=22"
+for k, v in re.findall(r"(\w)=(\d+)", s):
+    print(k, int(v) + 1)
+m = re.search(r"(\d+)", "a12")
+print(int(m.group(1)) * 2, m.group(1).upper(), len(m.group(1)), m.group(1) + "x")
+print(re.sub(r"(\d+)", lambda mm: str(int(mm.group(1)) * 2), "a1 b22"))
+def f(d=None):
+    out = []
+    for x in ["a", None]:
+        out.append(d if x is None else x)
+    return out
+print(f(), f("-"))
+def g(v):
+    out = []
+    out.append(v)
+    return out
+print(g(1), g("s"), g(None))
+class M:
+    def get(self, default=None):
+        out = []
+        for g in ["a", None]:
+            out.append(default if g is None else g)
+        return tuple(out)
+m = M()
+print(m.get("-"))
+print(m.get())
+def f(default=None):
+    return [default, "x"]
+print(f(), f("-"))

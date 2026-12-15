@@ -1,0 +1,16 @@
+# Zython Core on every architecture: a UART at a fixed address (QEMU virt).
+import bare.mem as mem
+import bare.cpu as cpu
+
+UART = 0x09000000
+
+def putc(c: int):
+    mem.write8(UART, c)
+
+def puts(s: str):
+    for ch in s:
+        putc(ord(ch))
+
+puts("hello\n")
+t = cpu.cycles()
+cpu.halt()

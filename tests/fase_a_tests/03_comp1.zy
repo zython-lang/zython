@@ -1,0 +1,9 @@
+def main():
+    a = [x * y for x in range(4) for y in range(4) if x != y if y > 1]
+    print(a)
+    b = [[x + y for y in range(3)] for x in range(3)]
+    print(b)
+    c = {x: x * x for x in range(4) if x % 2 == 0}
+    print(c)
+    d = {x % 3 for x in range(10)}
+    print(sorted(d))

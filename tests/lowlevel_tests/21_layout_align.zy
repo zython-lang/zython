@@ -1,0 +1,17 @@
+# bare.layout: a field aligned beyond its type (`Aligned[T, N]`).
+from zython.lowlevel import sizeof, u8, u32, u64
+from bare.layout import c_layout, offsetof, Aligned
+
+@c_layout
+class Desc:
+    tag: u8
+    base: Aligned[u64, 16]
+    limit: u32
+
+@c_layout
+class Line:
+    head: u8
+    data: Aligned[u32, 64]
+
+print(sizeof(Desc), offsetof(Desc, "base"), offsetof(Desc, "limit"))
+print(sizeof(Line), offsetof(Line, "data"))

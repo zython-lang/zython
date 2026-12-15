@@ -1,0 +1,24 @@
+def sq_list(n):
+    xs = []
+    for i in range(n):
+        xs.append(i * i * i * i * i)
+    total = 0
+    for x in xs:
+        total += x
+    return total
+
+def sq_of(n):
+    xs = [3037000500, 5]
+    ys = []
+    for x in xs:
+        ys.append(x * x)
+    t = 0
+    for y in ys:
+        t += y
+    return t
+
+def main():
+    print(sq_list(20000))
+    print(sq_of(1))
+
+main()

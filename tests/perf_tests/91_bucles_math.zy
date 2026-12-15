@@ -1,0 +1,52 @@
+# Funciones de `math` en bucles paralelos (codegen/spmd.zig): sin, cos,
+# tan, exp, log, log2, log10, atan, atan2, hypot, fabs, floor, ceil, trunc,
+# y el ValueError de Python cuando el argumento se sale del dominio.
+import math
+
+
+def onda(n, out):
+    for i in range(n):
+        x = i * 0.001
+        out[i] = math.sin(x) * math.cos(x * 0.5) + math.exp(-x * 0.01) + math.log(x + 1.0)
+
+
+def angulos(n, out):
+    for i in range(n):
+        out[i] = math.atan2(i * 0.3 - 7.0, 2.0) + math.hypot(i, 3.0) + math.fabs(i - 50.0)
+
+
+def pisos(n):
+    t = 0
+    for i in range(n):
+        t += math.floor(i * 0.7) + math.ceil(i / 3.0) - math.trunc(-i * 0.25)
+    return t
+
+
+def logs(n, out):
+    for i in range(n):
+        x = i + 0.5
+        out[i] = math.log2(x) + math.log10(x) + math.tan(x * 0.01) + math.atan(x)
+
+
+def logmal(n):
+    s = 0.0
+    for i in range(n):
+        s += math.log(i * 1.0)
+    return s
+
+
+n = 100_000
+out = [0.0] * n
+onda(n, out)
+print(round(sum(out), 6), round(out[12345], 12))
+a = [0.0] * 100
+angulos(100, a)
+print(round(sum(a), 9), a[7])
+print(pisos(1000))
+b = [0.0] * 1000
+logs(1000, b)
+print(round(sum(b), 9), b[999])
+try:
+    print(logmal(10))
+except ValueError as e:
+    print("ValueError:", e)

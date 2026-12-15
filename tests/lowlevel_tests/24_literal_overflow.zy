@@ -1,0 +1,30 @@
+# A literal that a machine integer cannot hold is the same OverflowError as a
+# value only known when running, caught by `except`; one that fits is stored.
+from zython.lowlevel import u3, u8, i8, i128
+
+
+def store(v: int) -> int:
+    try:
+        y: u8 = v
+        return y
+    except OverflowError as e:
+        print("runtime:", e)
+        return 0
+
+
+try:
+    z: u3 = 9
+except OverflowError as e:
+    print("literal:", e)
+try:
+    q: i8 = 200
+except OverflowError as e:
+    print("literal:", e)
+try:
+    n: u8 = -1
+except OverflowError as e:
+    print("literal:", e)
+ok: u3 = 7
+lo: i8 = -128
+big: i128 = 2**100
+print(ok, lo, big, store(300), store(255))

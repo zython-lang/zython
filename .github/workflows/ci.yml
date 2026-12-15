@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # The build scripts set up the compiler toolchain by themselves.
+      - name: Build (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: ./build.sh
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: .\build.ps1
+
+      - name: Unit tests (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: ./build.sh test
+      - name: Unit tests (Windows)
+        if: runner.os == 'Windows'
+        run: .\build.ps1 test
+
+      - name: Smoke test
+        if: runner.os != 'Windows'
+        run: |
+          cat > hello.py <<'PY'
+          def greet(name: str) -> str:
+              return f"hello, {name}"
+          print(greet("world"))
+          PY
+          ./zig-out/bin/zy run hello.py | grep -x "hello, world"
+
+  parity:
+    name: Parity suites (Linux)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          allow-prereleases: true
+      - run: ./build.sh
+      - name: Language and optimisation suites
+        run: |
+          export PATH="$PWD/zig-out/bin:$HOME/.zython/zig:$PATH"
+          ./tests/fase_a_tests/run.sh
+          ./tests/perf_tests/run.sh
+          ./tests/module_tests/run.sh

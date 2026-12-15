@@ -1,0 +1,12 @@
+def main():
+    total = 0
+    xs = [1, 2, 3, 4, 5]
+    i = 0
+    while i < len(xs):
+        if (v := xs[i]) > 2:
+            total += v
+        i += 1
+    print(total)
+    print([y for x in range(5) if (y := x * 3) > 5])
+    if len(s := "abc") == 3:
+        print(s)

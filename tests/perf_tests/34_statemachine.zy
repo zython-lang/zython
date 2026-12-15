@@ -1,0 +1,38 @@
+# Maquina de estados sobre texto: tokenizado, enumerate, zip y slicing.
+# Maquina de estados sobre texto, con enumerate, zip y slicing.
+def tokenizar(linea):
+    tokens = []
+    actual = ""
+    for ch in linea:
+        if ch == " ":
+            if actual != "":
+                tokens.append(actual)
+                actual = ""
+        else:
+            actual = actual + ch
+    if actual != "":
+        tokens.append(actual)
+    return tokens
+
+
+def main():
+    lineas = ["set x 1", "add x 2", "print x"]
+    memoria = {}
+    for i, linea in enumerate(lineas):
+        t = tokenizar(linea)
+        op = t[0]
+        if op == "set":
+            memoria[t[1]] = int(t[2])
+        elif op == "add":
+            memoria[t[1]] = memoria[t[1]] + int(t[2])
+        elif op == "print":
+            print(i, t[1], memoria[t[1]])
+
+    nombres = ["a", "b", "c"]
+    valores = [1, 2, 3]
+    for n, v in zip(nombres, valores):
+        print(n, v)
+    print(nombres[1:], valores[:-1], nombres[::-1])
+
+
+main()

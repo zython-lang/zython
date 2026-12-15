@@ -1,0 +1,85 @@
+# @dataclass completo: field(), order, frozen (FrozenInstanceError), __post_init__,
+# ClassVar, replace/asdict/astuple/fields/is_dataclass, match por campos,
+# objetos con __eq__/__hash__ como claves, anotaciones list/dict a secas.
+from dataclasses import dataclass, field, asdict, astuple, replace, fields, is_dataclass, FrozenInstanceError
+from typing import ClassVar
+
+@dataclass(frozen=True)
+class Pt:
+    x: int
+    y: int = 0
+
+@dataclass
+class Inv:
+    name: str
+    qty: int = 1
+    price: float = 0.5
+    notes: list[str] = field(default_factory=list)
+    secret: str = field(default="s", repr=False, compare=False)
+    count: ClassVar[int] = 0
+
+    def __post_init__(self):
+        Inv.count += 1
+
+    def total(self) -> float:
+        return self.qty * self.price
+
+p = Pt(1, 2)
+try:
+    p.x = 5
+except FrozenInstanceError as e:
+    print("frozen:", e)
+print(p, replace(p, y=9), p)
+a = Inv("bolt", 3)
+b = Inv("nut", price=2.0)
+print(a, b, a.total(), Inv.count)
+print(asdict(a))
+print(astuple(b))
+print([f.name for f in fields(Inv)])
+print(is_dataclass(a), is_dataclass(3))
+print(Inv("x", secret="t") == Inv("x"))
+print({Pt(1): "a"}[Pt(1)])
+
+@dataclass
+class Line:
+    a: Pt
+    b: Pt
+    pts: list[Pt] = field(default_factory=list)
+
+ln = Line(Pt(0, 0), Pt(3, 4))
+ln.pts.append(Pt(1, 1))
+print(asdict(ln))
+print(astuple(ln))
+match ln.b:
+    case Pt(3, y):
+        print("match y", y)
+
+@dataclass(order=True)
+class Ver:
+    major: int
+    minor: int = 0
+
+print(sorted([Ver(1, 2), Ver(0, 9), Ver(1, 0)]), Ver(1) <= Ver(1, 0), max(Ver(2), Ver(1, 5)))
+
+class K:
+    def __init__(self, v):
+        self.v = v
+    def __eq__(self, o):
+        return self.v == o.v
+    def __hash__(self):
+        return hash(self.v)
+
+d = {K(1): "one", K(2): "two"}
+print(d[K(2)], K(1) in d, len({K(1), K(1), K(3)}))
+
+def total(x: list, extra: dict = {}):
+    return len(x) + len(extra)
+
+print(total(["a"]), total([1, 2], {"k": 1}))
+
+from queue import Queue, Empty
+q = Queue()
+try:
+    q.get_nowait()
+except Empty as e:
+    print("empty", type(e).__name__)

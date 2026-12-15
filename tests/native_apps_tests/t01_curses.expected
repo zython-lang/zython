@@ -1,0 +1,8 @@
+maxyx: (10, 30)
+has_colors: True pair1: (2, 0)
+title_row: True row2: True
+box_corners: True
+sub_text: True
+ansi_alt: True
+ansi_sgr: True
+key_ok: True ended: True

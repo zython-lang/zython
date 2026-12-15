@@ -1,0 +1,50 @@
+# Hilos de cálculo puro: `trabajo` solo hace aritmética y escribe su
+# resultado en su casilla de una lista que ya existe, así que corre sin el
+# GIL, en paralelo de verdad. `registra` hace `append` a una lista compartida:
+# ese sigue con el GIL, y no se pierde ninguno.
+import threading
+import math
+
+
+class Acum:
+    def __init__(self):
+        self.total = 0.0
+
+
+def paso(x: float) -> float:
+    return math.sqrt(x) * math.sin(x * 0.001)
+
+
+def trabajo(desde: int, hasta: int, out: list[float], k: int, acc: Acum):
+    s = 0.0
+    i = desde
+    while i < hasta:
+        s += paso(float(i))
+        i += 1
+    out[k] = s
+    acc.total = s
+
+
+def registra(xs: list[int], n: int):
+    for i in range(n):
+        xs.append(i)
+
+
+N = 400000
+out = [0.0] * 4
+accs = [Acum() for _ in range(4)]
+ts = [threading.Thread(target=trabajo, args=(k * (N // 4), (k + 1) * (N // 4), out, k, accs[k])) for k in range(4)]
+for t in ts:
+    t.start()
+for t in ts:
+    t.join()
+print([round(v, 6) for v in out])
+print(round(sum([a.total for a in accs]), 6))
+
+xs: list[int] = []
+ts2 = [threading.Thread(target=registra, args=(xs, 20000)) for _ in range(4)]
+for t in ts2:
+    t.start()
+for t in ts2:
+    t.join()
+print(len(xs), sum(xs))

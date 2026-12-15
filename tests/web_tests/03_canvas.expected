@@ -1,0 +1,11 @@
+out: canvas True 64.0 48.0
+out: sin canvas 0
+out: rojo (255, 0, 0, 255)
+out: verdes (0, 255, 0, 255) (0, 255, 0, 255) (0, 0, 0, 0)
+out: azul (0, 0, 255, 255)
+out: limpio (0, 0, 0, 0)
+out: pixeles (10, 20, 30, 255) (0, 0, 0, 0)
+out: transform (1, 2, 3, 255)
+out: linea (255, 255, 0, 255)
+out: texto True
+out: offscreen (9, 8, 7, 255)

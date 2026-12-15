@@ -1,0 +1,37 @@
+# super() a traves del enlazador de modulos, y __str__ de la subclase concreta
+# al imprimir un valor polimorfico.
+class A:
+    def __init__(self, v):
+        self.v = v
+
+    def who(self):
+        return 1
+
+    def __str__(self):
+        return "A" + str(self.v)
+
+
+class B(A):
+    def __init__(self, v):
+        super().__init__(v * 2)
+
+    def who(self):
+        return 2
+
+    def __str__(self):
+        return "B" + str(self.v)
+
+
+class C(B):
+    def who(self):
+        return super().who() + 10
+
+
+def main():
+    xs = [A(1), B(2)]
+    for x in xs:
+        print(x, x.who())
+    print(C(5).who(), C(5).v)
+
+
+main()

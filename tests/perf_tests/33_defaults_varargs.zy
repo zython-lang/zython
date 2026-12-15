@@ -1,0 +1,32 @@
+# Recursion con memoizacion (argumento mutable por defecto), *args y
+# parametros solo-por-nombre.
+# Recursion con memoizacion, argumentos por defecto y *args/**kwargs.
+def fib(n, memo=None):
+    if memo is None:
+        memo = {}
+    if n in memo:
+        return memo[n]
+    if n < 2:
+        return n
+    r = fib(n - 1, memo) + fib(n - 2, memo)
+    memo[n] = r
+    return r
+
+
+def resumen(titulo, *valores, sep=", ", mayus=False):
+    partes = []
+    for v in valores:
+        partes.append(str(v))
+    texto = titulo + ": " + sep.join(partes)
+    if mayus:
+        return texto.upper()
+    return texto
+
+
+def main():
+    print(fib(30))
+    print(resumen("nums", 1, 2, 3))
+    print(resumen("nums", 1, 2, sep="|", mayus=True))
+
+
+main()

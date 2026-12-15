@@ -1,0 +1,46 @@
+# `queue.Empty` con `get_nowait`, `get(timeout=...)` y `get(block=False)`,
+# en colas de hilos y de procesos; `except queue.Empty` (nombre con punto).
+# Todo bajo la guarda de `__main__`: en Python 3.14 los procesos hijos
+# reimportan el módulo principal.
+import queue
+from multiprocessing import Queue, Process
+
+
+def prod(q, n: int) -> None:
+    for i in range(n):
+        q.put(i)
+
+
+if __name__ == "__main__":
+    q = queue.Queue()
+    try:
+        q.get_nowait()
+    except queue.Empty:
+        print("vacia")
+    try:
+        q.get(timeout=0.05)
+    except queue.Empty:
+        print("vacia 2")
+    q.put(5)
+    print(q.get(timeout=1))
+    q.put_nowait(7)
+    print(q.get(block=False))
+    try:
+        q.get(False)
+    except (queue.Empty, ValueError):
+        print("vacia 3")
+
+    mq = Queue()
+    try:
+        mq.get_nowait()
+    except queue.Empty:
+        print("mp vacia")
+    p = Process(target=prod, args=(mq, 3))
+    p.start()
+    p.join()
+    print(mq.get(), mq.get(timeout=1), mq.get_nowait())
+    try:
+        mq.get(timeout=0.05)
+    except queue.Empty:
+        print("mp vacia 2")
+    q.get_nowait()

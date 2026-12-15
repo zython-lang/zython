@@ -1,0 +1,11 @@
+def main():
+    a = [x for x in range(20) if x % 2 == 0 if x % 3 == 0 if x > 0]
+    print(a)
+    b = [(x, y) for x in range(3) for y in range(3) if x < y]
+    print(b)
+    c = {k: v for k in ["a", "b"] for v in [1, 2] if v == 2}
+    print(c)
+    d = [x for row in [[1, 2], [3]] for x in row if x != 2]
+    print(d)
+    e = {x for x in range(6) if x > 1 if x < 5}
+    print(sorted(e))

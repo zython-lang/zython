@@ -1,0 +1,10 @@
+def f(n):
+    return "neg" if n < 0 else "zero" if n == 0 else "pos"
+def main():
+    for n in [-1, 0, 1]:
+        print(f(n))
+    xs = [0, 1, 2]
+    print([("even" if v % 2 == 0 else "odd") for v in xs])
+    d = {"a": 1 if len(xs) else 0}
+    print(d["a"])
+    print((1 if xs else 2) + (3 if not xs else 4))

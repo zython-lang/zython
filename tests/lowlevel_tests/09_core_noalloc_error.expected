@@ -1,0 +1,1 @@
+error: 09_core_noalloc_error.zy:13:10: a comprehension reserves memory, and 'bad' is @noalloc

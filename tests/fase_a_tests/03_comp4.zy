@@ -1,0 +1,10 @@
+def main():
+    grid = [[1, 2, 3], [4, 5, 6]]
+    flat = [v for row in grid for v in row if v % 2 == 1 if v > 1]
+    print(flat)
+    pairs = [[a, b] for a in range(3) for b in range(3) if a + b == 2]
+    print(pairs)
+    nested = [[y * 2 for y in row] for row in grid]
+    print(nested)
+    dd = {a: [b for b in range(a)] for a in range(4)}
+    print(dd[3])

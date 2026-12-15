@@ -1,0 +1,19 @@
+# Contar palabras: dict vacio que fija sus tipos por uso, lista de tuplas,
+# orden inverso y recorrido del dict.
+# Contar palabras de un texto y sacar las mas frecuentes.
+def main():
+    texto = "el gato come pescado el gato duerme el perro ladra"
+    cuentas = {}
+    for palabra in texto.split():
+        cuentas[palabra] = cuentas.get(palabra, 0) + 1
+
+    pares = []
+    for palabra in cuentas:
+        pares.append((cuentas[palabra], palabra))
+    pares.sort(reverse=True)
+
+    for n, palabra in pares[:3]:
+        print(palabra, n)
+
+
+main()

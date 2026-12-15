@@ -1,0 +1,32 @@
+# A field a class attribute stands behind (`_last_child_ids = None` in
+# tkinter's Misc), stored and deleted through objects of several subclasses
+# held together: each one reads its own value, and the class attribute once
+# the object has none.
+class Misc:
+    _ids = None
+
+    def setup(self, master):
+        if master._ids is None:
+            master._ids = {}
+        master._ids["x"] = master._ids.get("x", 0) + 1
+        return master._ids["x"]
+
+
+class Tk(Misc):
+    pass
+
+
+class Frame(Misc):
+    pass
+
+
+def make(m):
+    return Misc().setup(m)
+
+
+objs = [Tk(), Frame(), Frame()]
+for o in objs:
+    print(make(o), make(o))
+print(Misc._ids, objs[0]._ids)
+del objs[1]._ids
+print(objs[1]._ids)

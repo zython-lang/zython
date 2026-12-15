@@ -1,0 +1,30 @@
+def main():
+    xs = [3, 1, 2]
+    # enumerate
+    for i, v in enumerate(xs):
+        print(i, v)
+    # zip
+    for a, b in zip([1, 2, 3], ["a", "b", "c"]):
+        print(a, b)
+    # map / filter
+    doubled = list(map(lambda x: x * 2, xs))
+    print(doubled)
+    evens = list(filter(lambda x: x % 2 == 0, range(6)))
+    print(evens)
+    # any / all
+    print(any([False, True, False]))
+    print(all([True, True]))
+    # sum with start
+    print(sum([1, 2, 3], 10))
+    # min/max with key
+    print(min([3, 1, 2], key=lambda x: -x))
+    print(max(["a", "abc", "ab"], key=len))
+    # sorted with key/reverse
+    print(sorted([3, 1, 2], reverse=True))
+    print(sorted(["bb", "a", "ccc"], key=len))
+    # iter/next
+    it = iter([10, 20])
+    print(next(it))
+    print(next(it, -1))
+    print(next(it, -1))
+    return

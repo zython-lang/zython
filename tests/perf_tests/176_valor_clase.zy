@@ -1,0 +1,31 @@
+# A name bound to one of two classes when the program runs (`C = A if c else
+# B`): calling it builds an object of that very class.
+import sys
+
+
+class A:
+    kind = "a"
+
+    def __init__(self, n):
+        self.n = n
+
+    def show(self):
+        return f"A{self.n}"
+
+
+class B:
+    kind = "b"
+
+    def __init__(self, n):
+        self.n = n * 10
+
+    def show(self):
+        return f"B{self.n}"
+
+
+C = A if len(sys.argv) < 10 else B
+c = C(3)
+print(c.show(), c.n, C.kind, C.__name__, type(c).__name__, isinstance(c, A))
+D = B if len(sys.argv) < 10 else A
+d = D(4)
+print(d.show(), d.n, D.kind, D.__name__)

@@ -1,0 +1,52 @@
+# La variable de un `for` sigue existiendo después del bucle con su último
+# valor, y lo que el cuerpo asigna por primera vez también (Python no tiene
+# ámbito de bloque).
+
+
+def ultimo(n):
+    for i in range(n):
+        pass
+    return i
+
+
+def busca(xs, x):
+    for k, v in enumerate(xs):
+        if v == x:
+            break
+    return k
+
+
+def palabras(ws):
+    for w in ws:
+        if len(w) > 3:
+            break
+    return w
+
+
+def con_else(n):
+    for i in range(n):
+        if i == 100:
+            break
+    else:
+        i = -1
+    return i
+
+
+def anidado(n):
+    for i in range(n):
+        for j in range(i):
+            ult = i * 10 + j
+    return i, j, ult
+
+
+def primera_vez(xs):
+    for x in xs:
+        doble = x * 2
+    return doble
+
+
+print(ultimo(5), busca([3, 4, 5], 4), palabras(["a", "bb", "cccc", "d"]))
+print(con_else(5), anidado(4), primera_vez([1, 2, 3]))
+for j in range(3):
+    pass
+print(j)

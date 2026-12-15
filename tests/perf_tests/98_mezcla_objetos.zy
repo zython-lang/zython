@@ -1,0 +1,54 @@
+# Listas y dicts mezclados con objetos: el valor dinámico guarda instancias,
+# e `isinstance` estrecha el tipo dentro de la rama (también con subclases).
+class P:
+    def __init__(self, x: int):
+        self.x = x
+
+    def __repr__(self):
+        return f"P({self.x})"
+
+    def area(self) -> int:
+        return self.x * 2
+
+
+a = P(1)
+xs = [a, "hola", 3]
+print(xs)
+for v in xs:
+    if isinstance(v, P):
+        print("obj", v.x, v.area())
+    elif isinstance(v, str):
+        print("str", v)
+    else:
+        print("otro", v)
+d = {"p": P(5), "n": 2}
+print(d["p"])
+
+
+class Q(P):
+    def area(self) -> int:
+        return 100
+
+
+class R:
+    def __init__(self, n: str):
+        self.n = n
+
+    def __eq__(self, o):
+        return self.n == o.n
+
+
+cosas = [Q(2), P(3), "t", 4.5, True, R("a")]
+for c in cosas:
+    if isinstance(c, P):
+        print("P?", c.area())
+    elif isinstance(c, float):
+        print("f", c * 2)
+    elif isinstance(c, str):
+        print("s", c.upper())
+    elif isinstance(c, R):
+        print("R", c.n)
+    else:
+        print("?", c, type(c).__name__)
+print(cosas[5] == R("a"), len(cosas))
+print(cosas[0] is cosas[0], cosas[0] is cosas[1])

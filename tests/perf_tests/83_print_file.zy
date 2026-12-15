@@ -1,0 +1,15 @@
+# print(..., file=...) a sys.stdout, sys.stderr y un archivo; sys.stdout.write.
+import sys
+
+print("a", file=sys.stderr)
+x = 2.5
+print("b %.1f" % x, file=sys.stderr)
+print("c", 1, None, sep="-", end="!\n", file=sys.stdout)
+sys.stdout.write("d\n")
+sys.stderr.write("e\n")
+sys.stdout.flush()
+with open("salida_83.txt", "w") as f:
+    print("linea", 3, file=f)
+    print("otra", file=f, end="")
+    f.flush()
+print(open("salida_83.txt").read())

@@ -1,0 +1,7 @@
+def main():
+    g = (x * x for x in range(5))
+    total = 0
+    for v in g:
+        total = total + v
+    print(total)
+    return

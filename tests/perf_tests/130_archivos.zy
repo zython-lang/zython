@@ -1,0 +1,277 @@
+# Archivos: modos (r w a x + b), read(n) en caracteres y en bytes, readline,
+# writelines, seek/tell/truncate, closed/name/mode, ValueError en un archivo
+# cerrado, saltos de línea universales, iteración de texto y de bytes, y el
+# vaciado de lo escrito sin cerrar antes de abrir otra vez.
+import os
+
+def t_bappend():
+    open("b.bin","wb").write(b"a")
+    with open("b.bin","ab") as f:
+        f.write(b"z")
+    print(open("b.bin","rb").read())
+
+def t_biter():
+    with open("b.bin","wb") as f:
+        f.write(b"a\nb\nc")
+    with open("b.bin","rb") as f:
+        for l in f:
+            print(l)
+
+def t_brn():
+    with open("b.bin","wb") as f:
+        f.write(b"0123456789")
+    with open("b.bin","rb") as f:
+        print(f.read(3), f.read(2), f.read())
+
+def t_bwritearr():
+    with open("b.bin","wb") as f:
+        f.write(bytearray(b"xy"))
+    print(open("b.bin","rb").read())
+
+def t_closed():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    f = open("a.txt")
+    f.close()
+    print(f.closed)
+
+def t_encoding():
+    with open("a.txt","w",encoding="utf-8") as f:
+        f.write("ñ\n")
+    print(open("a.txt",encoding="utf-8").read())
+
+def t_iter():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt") as f:
+        for line in f:
+            print(line.strip(), end="|")
+    print()
+
+def t_linesep():
+    open("a.txt","wb").write(b"a\r\nb\r\n")
+    print(repr(open("a.txt").read()))
+
+def t_modeattr():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    f = open("a.txt")
+    print(f.name, f.mode)
+
+def t_printfile():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt","w") as f:
+        print("hi", 3, file=f)
+    print(open("a.txt").read())
+
+def t_readlines():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt") as f:
+        print(f.readlines())
+
+def t_readn():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt") as f:
+        print(f.read(5))
+        print(f.read(2), f.read())
+
+def t_readnonl():
+    open("a.txt","w").write("x")
+    print(open("a.txt").readline())
+
+def t_rplus():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt","r+") as f:
+        f.write("UNO")
+    print(open("a.txt").read())
+
+def t_truncate():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt","r+") as f:
+        f.truncate(3)
+    print(open("a.txt").read())
+
+def t_withtwo():
+    with open("a.txt","w") as f:
+        f.write("uno\ndos\ntres\n")
+    with open("a.txt") as f, open("b.txt","w") as g:
+        g.write(f.read())
+    print(open("b.txt").read())
+
+def t_writelines():
+    with open("a.txt","w") as f:
+        f.writelines(["a\n","b\n"])
+    print(open("a.txt").read())
+
+def t_xmode():
+    if os.path.exists("x.txt"):
+        os.remove("x.txt")
+    with open("x.txt","x") as f:
+        f.write("1")
+    try:
+        open("x.txt","x")
+    except FileExistsError as e:
+        print("FileExistsError")
+
+def t_badmode():
+    try:
+        open("a.txt","q")
+    except ValueError as e:
+        print(e)
+    try:
+        open("nofile.txt")
+    except FileNotFoundError as e:
+        print(e)
+    # Linux dice IsADirectoryError; Windows (también CPython) PermissionError.
+    try:
+        open(".")
+    except (IsADirectoryError, PermissionError) as e:
+        print("directorio:", isinstance(e, OSError))
+
+def t_bfor():
+    open("b.bin","wb").write(b"l1\nl2\nl3")
+    n = 0
+    with open("b.bin","rb") as f:
+        for line in f:
+            n += len(line)
+        print(n)
+
+def t_closedread():
+    f = open("a.txt","w")
+    f.write("x")
+    f.close()
+    try:
+        f.write("y")
+    except ValueError as e:
+        print("VE", e)
+    try:
+        open("a.txt").close()
+        g = open("a.txt")
+        g.close()
+        g.read()
+    except ValueError as e:
+        print("VE", e)
+    print(f.closed, f.name, f.mode)
+
+def t_exist():
+    try:
+        open("a.txt","x")
+    except FileExistsError as e:
+        print(type(e).__name__, e)
+    except OSError:
+        print("os")
+
+def t_loop():
+    open("a.txt","w").write("1\n2\n3\n")
+    f = open("a.txt")
+    while True:
+        l = f.readline()
+        if not l:
+            break
+        print(int(l) * 2)
+    f.close()
+    for l in open("a.txt"):
+        print(l.strip())
+    print(open("a.txt").read().splitlines())
+
+def t_multibyte():
+    open("a.txt","w",encoding="utf-8").write("ñandú日本\n")
+    with open("a.txt", encoding="utf-8") as f:
+        print(f.read(3), f.read(2), repr(f.read()))
+
+def t_withclosed():
+    with open("a.txt","w") as f:
+        f.write("z")
+    print(f.closed)
+    with open("a.txt","rb") as g:
+        print(g.closed, g.read())
+    print(g.closed)
+
+def t_wplus():
+    with open("a.txt","w+") as f:
+        f.write("hello")
+        f.seek(0)
+        print(f.read())
+
+def t_g():
+    # En binario: en modo texto Windows escribe "\r\n" y los offsets cambian.
+    with open("t.txt", "wb") as f:
+        f.write(b"alpha\nbeta\ngamma\n")
+    with open("t.txt") as f:
+        print(f.readline().strip(), f.tell())
+        print(f.seek(0), f.readline().strip())
+        print(f.seek(6), f.read(0) if False else f.readline().strip())
+        print(f.seek(0, 2), f.tell())
+        f.seek(0)
+        print(f.read().split())
+    with open("b.bin", "wb") as f:
+        f.write(b"0123456789")
+    with open("b.bin", "rb") as f:
+        print(f.seek(4), f.tell(), f.read())
+        print(f.seek(2), f.readline())
+        print(f.seek(-3, 2), f.read())
+    try:
+        with open("t.txt") as f:
+            f.seek(0, 7)
+    except ValueError as e:
+        print("ValueError", e)
+
+print("--", "bappend")
+t_bappend()
+print("--", "biter")
+t_biter()
+print("--", "brn")
+t_brn()
+print("--", "bwritearr")
+t_bwritearr()
+print("--", "closed")
+t_closed()
+print("--", "encoding")
+t_encoding()
+print("--", "iter")
+t_iter()
+print("--", "linesep")
+t_linesep()
+print("--", "modeattr")
+t_modeattr()
+print("--", "printfile")
+t_printfile()
+print("--", "readlines")
+t_readlines()
+print("--", "readn")
+t_readn()
+print("--", "readnonl")
+t_readnonl()
+print("--", "rplus")
+t_rplus()
+print("--", "truncate")
+t_truncate()
+print("--", "withtwo")
+t_withtwo()
+print("--", "writelines")
+t_writelines()
+print("--", "xmode")
+t_xmode()
+print("--", "badmode")
+t_badmode()
+print("--", "bfor")
+t_bfor()
+print("--", "closedread")
+t_closedread()
+print("--", "exist")
+t_exist()
+print("--", "loop")
+t_loop()
+print("--", "multibyte")
+t_multibyte()
+print("--", "withclosed")
+t_withclosed()
+print("--", "wplus")
+t_wplus()
+print("--", "g")
+t_g()

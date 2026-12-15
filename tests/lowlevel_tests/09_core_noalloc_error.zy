@@ -1,0 +1,14 @@
+# @noalloc: building a list in such a function is a compile error.
+from bare.alloc import noalloc
+
+@noalloc
+def ok(n: int) -> int:
+    t = 0
+    for i in range(n):
+        t += i
+    return t
+
+@noalloc
+def bad(n: int) -> int:
+    xs = [i for i in range(n)]
+    return len(xs)

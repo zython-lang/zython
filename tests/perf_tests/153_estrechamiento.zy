@@ -1,0 +1,58 @@
+class B:
+    def __init__(self, n): self.n = n
+bs = [B(None), B(2), B("+")]
+t = 0
+for b in bs:
+    if b.n is None:
+        t += 1
+    elif b.n == "+":
+        t += 10
+    else:
+        t += b.n
+print(t)
+class C:
+    def __init__(self, n): self.n = n
+cs = [C(None), C(3)]
+s = 0
+for c in cs:
+    if c.n is None:
+        s += 1
+    else:
+        s += c.n
+print(s)
+def rest():
+    return ["x"]
+def pk(args=None):
+    if args is None:
+        args = rest()
+    return len(args)
+def pa(args=None):
+    return pk(args)
+print(pa(["a", "b"]))
+print(pa())
+_cur = {}
+N = 6
+def setl(cat, name):
+    if cat == N:
+        for c in range(N):
+            _cur[c] = name
+    else:
+        _cur[cat] = name
+    return _cur.get(cat, "C")
+print(setl(6, "x"), setl(2, "y"), sorted(_cur.items()))
+xs = [1, 2, 3, 4]
+xs[1:3] = [9]
+ba = bytearray(b"hello")
+ba[1:3] = b"XY"
+print(xs, ba)
+import io
+b = io.BytesIO()
+b.write(b"abc")
+b.write(bytearray(b"de"))
+o = io.BytesIO(b"xyz")
+o.write(b"Q")
+print(b.getvalue(), o.getvalue())
+w = io.BytesIO()
+for line in [b"l1", b"l2"]:
+    w.write(line[:1])
+print(w.getvalue())

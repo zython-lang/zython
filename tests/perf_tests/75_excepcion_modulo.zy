@@ -1,0 +1,14 @@
+# Una excepción sin capturar en el código de nivel de módulo: traza de Python
+# y salida 1 (antes salía el `error: ZyRaise` de Zig).
+def f(x: int) -> int:
+    if x < 0:
+        raise ValueError("negativo")
+    return x
+
+
+try:
+    print(f(-1))
+except ValueError as e:
+    print("capturado", e)
+print(f(2))
+print(f(-5))

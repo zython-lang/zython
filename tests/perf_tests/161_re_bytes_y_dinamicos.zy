@@ -1,0 +1,52 @@
+import re
+cases = [(rb'=([a-fA-F0-9]{2})', b"a=41 b=3D c=zz"), (rb'\w+', b"hi \xe9t\xe9 ok_1"), (rb'\s+', b"a  b\tc\xa0d")]
+for pat, s in cases:
+    print(re.findall(pat, s), re.split(pat, s))
+    m = re.search(pat, s)
+    print(m, m.group(0), m.span(), re.sub(pat, b"<\\g<0>>", s))
+    print(re.subn(pat, lambda m: m.group(0)[::-1], s))
+p = re.compile(rb'(?P<k>[a-z]+)=(?P<v>\d+)')
+m = p.match(b"ab=12")
+print(p, m.groupdict(), m.group("v"), m["k"], p.findall(b"a=1&bb=22"))
+print(re.escape(b"a.b*c"), re.compile(rb"x").flags)
+
+_q_byte_subber = re.compile(rb'=([a-fA-F0-9]{2})').sub
+
+def _decode_q(m):
+    return bytes.fromhex(m.group(1).decode())
+
+def decode_q(encoded):
+    encoded = encoded.replace(b'_', b' ')
+    return _q_byte_subber(_decode_q, encoded)
+
+def up(m):
+    return m.group(0).upper()
+
+def shout(s):
+    return re.sub(r"[aeiou]", up, s)
+
+print(decode_q(b"a=41_b=3D"), shout("hola mundo"))
+from typing import Any
+from typing import Any
+class M:
+    def __init__(self):
+        self._payload: Any = "abc"
+    def get(self, decode=False):
+        payload = self._payload
+        if not decode:
+            if isinstance(payload, str) and len(payload) > 1:
+                try:
+                    bpayload = payload.encode('ascii', 'surrogateescape')
+                    try:
+                        payload = bpayload.decode('ascii', 'replace')
+                    except LookupError:
+                        payload = bpayload.decode('ascii', 'replace')
+                except UnicodeError:
+                    pass
+            return payload
+        return None
+print(M().get())
+x: Any = "hé"
+print(x.encode("utf-8"), x.encode(), "zz".encode("ascii"))
+y: Any = b"h\xc3\xa9"
+print(y.decode("utf-8"), y.decode(), y.decode("ascii", "replace"))

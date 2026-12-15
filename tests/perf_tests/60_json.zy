@@ -1,0 +1,59 @@
+# Colecciones dinamicas y json: la forma de un registro JSON (un dict que mezcla
+# escalares, listas y dicts), leida, recorrida, mutada y vuelta a escribir.
+import json
+
+
+def resumen(reg):
+    partes = []
+    partes.append(str(reg["nombre"]))
+    partes.append(str(reg["edad"]))
+    for t in reg["tags"]:
+        partes.append(str(t))
+    return "-".join(partes)
+
+
+def main():
+    texto = '{"nombre": "Ana", "edad": 31, "activa": true, "saldo": 12.5, "tags": ["a", "b"], "meta": {"k": null, "n": [1, 2]}}'
+    d = json.loads(texto)
+
+    print(d["nombre"], d["edad"], d["activa"], d["saldo"])
+    print(d["tags"], len(d["tags"]), d["tags"][0], d["tags"][-1])
+    print(d["meta"]["k"], d["meta"]["n"], d["meta"]["n"][1])
+    print("nombre" in d, "falta" in d)
+    print(len(d))
+
+    claves = []
+    for k in d:
+        claves.append(str(k))
+    print(sorted(claves))
+
+    # mutar por dentro: tiene que verse en el original
+    d["tags"].append("c")
+    d["meta"]["n"].append(3)
+    d["edad"] = 32
+    print(d["tags"], d["meta"]["n"], d["edad"])
+    print(resumen(d))
+
+    print(json.dumps(d["tags"]))
+    print(json.dumps({"x": 1, "y": [1, 2], "z": "a\nb", "w": None, "b": True}))
+    print(json.dumps([1, 2.5, "tres"]))
+
+    print(json.loads("[1, 2, [3, 4]]"))
+    print(json.loads("3"), json.loads('"hola"'), json.loads("null"), json.loads("true"))
+    print(json.loads('{"a": {"b": {"c": [1, {"d": 2}]}}}'))
+
+    # literal heterogeneo escrito a mano, sin pasar por json
+    reg = {"name": "x", "tags": ["a"], "n": 3}
+    reg["tags"].append("b")
+    print(reg, len(reg["tags"]))
+
+    xs = [1, [2, 3], "a"]
+    print(xs, xs[1][0], len(xs))
+
+    total = 0
+    for v in json.loads("[1, 2, 3, 4, 5]"):
+        total = total + v
+    print("suma", total)
+
+
+main()

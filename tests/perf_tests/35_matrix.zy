@@ -1,0 +1,38 @@
+# Numerico: matrices como listas de listas construidas en bucles anidados,
+# math, redondeo y formato.
+# Numerico: matrices como listas de listas, math, redondeo y formato.
+import math
+
+
+def multiplicar(a, b):
+    n = len(a)
+    m = len(b[0])
+    k = len(b)
+    out = []
+    for i in range(n):
+        fila = []
+        for j in range(m):
+            s = 0.0
+            for t in range(k):
+                s += a[i][t] * b[t][j]
+            fila.append(s)
+        out.append(fila)
+    return out
+
+
+def norma(v):
+    return math.sqrt(sum(x * x for x in v))
+
+
+def main():
+    a = [[1.0, 2.0], [3.0, 4.0]]
+    b = [[5.0, 6.0], [7.0, 8.0]]
+    c = multiplicar(a, b)
+    for fila in c:
+        print([round(x, 2) for x in fila])
+    print(round(norma([3.0, 4.0]), 4))
+    print(round(math.pi, 5), math.floor(2.7), math.ceil(2.1))
+    print("%.3f" % (22 / 7))
+
+
+main()

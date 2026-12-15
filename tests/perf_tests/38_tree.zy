@@ -1,0 +1,56 @@
+# Arbol binario: el tipo del parametro y el del campo se necesitan mutuamente
+# (insertar recibe None, devuelve ?Nodo y escribe en raiz.izq), asi que el
+# monomorfizador repite la resolucion hasta punto fijo.
+class Nodo:
+    def __init__(self, valor):
+        self.valor = valor
+        self.izq = None
+        self.der = None
+
+
+def insertar(raiz, valor):
+    if raiz is None:
+        return Nodo(valor)
+    if valor < raiz.valor:
+        raiz.izq = insertar(raiz.izq, valor)
+    else:
+        raiz.der = insertar(raiz.der, valor)
+    return raiz
+
+
+def en_orden(raiz, salida):
+    if raiz is None:
+        return
+    en_orden(raiz.izq, salida)
+    salida.append(raiz.valor)
+    en_orden(raiz.der, salida)
+
+
+def altura(raiz):
+    if raiz is None:
+        return 0
+    return 1 + max(altura(raiz.izq), altura(raiz.der))
+
+
+def buscar(raiz, valor):
+    if raiz is None:
+        return False
+    if raiz.valor == valor:
+        return True
+    if valor < raiz.valor:
+        return buscar(raiz.izq, valor)
+    return buscar(raiz.der, valor)
+
+
+def main():
+    raiz = None
+    for v in [5, 3, 8, 1, 4, 7, 9]:
+        raiz = insertar(raiz, v)
+    salida = []
+    en_orden(raiz, salida)
+    print(salida)
+    print(altura(raiz))
+    print(buscar(raiz, 7), buscar(raiz, 6))
+
+
+main()

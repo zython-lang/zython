@@ -1,0 +1,71 @@
+# eval/exec: expresiones con los nombres del programa, funciones y métodos
+# compilados llamados desde el texto, exec con def/return/while/for/if y un
+# espacio de nombres, escritura de vuelta en un dict tipado, y NameError,
+# ZeroDivisionError y SyntaxError capturables.
+def cuadrado(n: int) -> int:
+    return n * n
+
+x = 10
+nombres = ["ana", "luis"]
+print(eval("x * 2 + 1"))
+print(eval("[n.upper() for n in nombres]"))
+print(eval("cuadrado(x) + len(nombres)"))
+print(eval("{'a': 1, 'b': [1, 2]}"))
+ns = {"total": 0}
+exec("for i in range(5):\n    total += i\nprint('suma', total)", ns)
+print(ns["total"])
+
+def f(a: int):
+    b = a + 1
+    return eval("a * b")
+
+print(f(4))
+try:
+    eval("desconocido + 1")
+except NameError as e:
+    print("NameError", e)
+try:
+    eval("1 / 0")
+except ZeroDivisionError as e:
+    print("ZeroDivisionError", e)
+try:
+    eval("1 +")
+except SyntaxError:
+    print("SyntaxError")
+
+class Cuenta:
+    def __init__(self, dueno: str, saldo: float):
+        self.dueno = dueno
+        self.saldo = saldo
+
+    def depositar(self, monto: float) -> float:
+        self.saldo += monto
+        return self.saldo
+
+c = Cuenta("ana", 100.0)
+print(eval("c.dueno.upper()"))
+print(eval("c.depositar(50.0)"), c.saldo)
+
+codigo = """
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+resultado = [fib(i) for i in range(10)]
+k = 0
+while k < 3:
+    k += 1
+    if k == 2:
+        continue
+    print('vuelta', k)
+"""
+ns2 = {}
+exec(codigo, ns2)
+print(ns2["resultado"], ns2["k"])
+print(eval("fib(15)", ns2))
+exec("x = 1\ny = x + 1\nprint(x, y)")
+try:
+    exec("return 5")
+except SyntaxError as e:
+    print("SyntaxError", e)

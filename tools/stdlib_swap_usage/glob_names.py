@@ -1,0 +1,10 @@
+import glob
+print(glob.translate("**/*.py", recursive=True, seps="/"))
+print(glob.translate("a?[bc]*", seps="/"), glob.translate("*", include_hidden=True, seps="/"))
+print(glob._special_parts, glob._no_recurse_symlinks is not None, glob._dir_open_flags >= 0)
+print(bool(glob.magic_check.search("a*b")), glob.magic_check.search("ab") is None)
+m = glob._compile_pattern("*.py", "/", True)
+print(bool(m("a.py")), bool(m("a.txt")), bool(m("dir/a.py")))
+g = glob._StringGlobber("/", True)
+print(g.sep, g.recursive, g.case_sensitive, bool(g.compile("*.py")("x.py")))
+print(g.concat_path("a/", "b"), g.lexists("."), g.lexists("/no/such/path"))

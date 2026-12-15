@@ -1,0 +1,61 @@
+# *args como tupla, tuple(iterable), llamadas con *args/**kw (literales y de
+# ejecución), desempaquetado anidado en for, match con tipos mixtos y
+# funciones que devuelven tipos distintos, comparados con CPython.
+def f(a, *args, b=2, **kw):
+    return (a, args, b, kw)
+print(f(1, 2, 3, b=4, c=5))
+print(f(1))
+def g(*xs):
+    print(xs, len(xs), type(xs).__name__, isinstance(xs, tuple), isinstance(xs, list), xs == (1, 2), xs == [1, 2])
+    return xs
+g(1, 2)
+g(5)
+t = tuple([3, 1, 2])
+print(t, sorted(t), t[0], t[1:], len(t), type(t).__name__, tuple("ab"), tuple(range(3)), tuple())
+print(set([1]), frozenset([1]), type(frozenset()).__name__, isinstance(frozenset(), frozenset))
+def f(a, b, c):
+    return a + b + c
+def g(a, b=10, c=100):
+    return (a, b, c)
+args = [1, 2]
+kw = {"c": 3}
+print(f(*args, **kw), f(*[1, 2, 3]), f(**{"a": 1, "b": 2, "c": 3}), f(1, *[2], c=3))
+print(g(1), g(1, **{"c": 5}), g(**{"a": 7}), g(*(1, 2)))
+d = {"b": 20}
+print(g(0, **d))
+for i, (a, b) in enumerate(zip("ab", "cd")):
+    print(i, a, b)
+pairs = [(1, (2, 3))]
+for x, (y, z) in pairs:
+    print(x, y, z)
+def m(x):
+    match x:
+        case 0:
+            return "zero"
+        case [a, b]:
+            return f"pair {a},{b}"
+        case {"k": v}:
+            return f"k={v}"
+        case int(n) if n > 10:
+            return "big"
+        case str() | bytes():
+            return "text"
+        case _:
+            return "other"
+print(m(0), m([1, 2]), m({"k": 3}), m(20), m("s"), m(5))
+def f(x):
+    try:
+        r = 10 // x
+    except ZeroDivisionError:
+        return "div0"
+    else:
+        return r
+    finally:
+        print("finally")
+print(f(2), f(0))
+def f(x):
+    if x:
+        return "a"
+    return 1
+print(f(True), f(False))
+print(type(1).__name__, type("a").__name__, type([]).__name__, type("a") is str, type([]) == list, isinstance(1, int))

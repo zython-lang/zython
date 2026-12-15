@@ -1,0 +1,11 @@
+def main():
+    for v in [1, 2, 3]:
+        match v:
+            case 1:
+                print("uno")
+            case 2:
+                print("dos")
+            case 3:
+                print("tres")
+    match = 10
+    print(match)

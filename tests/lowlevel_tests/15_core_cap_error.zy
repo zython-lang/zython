@@ -1,0 +1,4 @@
+# A capability cannot become a number: compile error.
+from bare.cap import mint
+c = mint(1, 3)
+x = int(c)

@@ -1,0 +1,48 @@
+class E1(ValueError):
+    def __init__(self, msg, pos):
+        ValueError.__init__(self, msg)
+        self.pos = pos
+
+class E2(Exception):
+    def __init__(self, *args):
+        Exception.__init__(self, *args)
+
+class E3(KeyError):
+    def __init__(self, k):
+        super().__init__(k)
+        self.k = k
+
+try:
+    raise E1("bad", 3)
+except ValueError as e:
+    print(e, e.pos, e.args)
+try:
+    raise E2("a", "b")
+except Exception as e:
+    print(e, e.args)
+try:
+    raise E3("z")
+except KeyError as e:
+    print(e, e.k)
+class It:
+    def __init__(self, n):
+        self.n = n
+        self.i = 0
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.i >= self.n:
+            raise StopIteration
+        self.i += 1
+        return "x%d" % self.i
+for line in It(2):
+    print(line)
+class Ctx(It):
+    def __enter__(self):
+        return self
+    def __exit__(self, *a):
+        return False
+with Ctx(3) as it:
+    for line in it:
+        print("b", line)
+print(line)

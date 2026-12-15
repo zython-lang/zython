@@ -1,0 +1,11 @@
+# Every machine width imports by name from zython.lowlevel (iN/uN up to 255, Int[N], UInt[N]),
+# and the same file runs under CPython with the reference module in tests/pyref.
+from zython.lowlevel import i24, i128, u200, u3, Int, UInt, wrap, i8, u8, f32, f64
+a: i24 = 8000000
+c: i128 = 2**100
+d: u200 = 2**150
+print(a + 1, c * 3, d // 7)
+x: Int[40] = 2**38
+y: UInt[7] = 100
+print(x // 7, y % 9)
+print(wrap(u3, 9), wrap(i24, 2**23))

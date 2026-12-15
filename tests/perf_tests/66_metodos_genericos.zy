@@ -1,0 +1,42 @@
+# Un metodo se especializa por la combinacion de tipos de sus argumentos, igual
+# que una funcion: `e.dos(3)` y `e.dos("ab")` son dos especializaciones.
+
+
+class Eco:
+    def __init__(self):
+        self.veces = 0
+
+    def dos(self, v):
+        self.veces = self.veces + 1
+        return v + v
+
+    def tres(self, v, sep):
+        return sep.join([str(v), str(v), str(v)])
+
+
+class Caja:
+    def __init__(self, n):
+        self.n = n
+
+    def escalar(self, k):
+        return self.n * k
+
+
+def main():
+    e = Eco()
+    print(e.dos(3), e.dos("ab"), e.dos(1.5))
+    print(e.dos([1, 2]))
+    print(e.veces)
+
+    print(e.tres(7, "-"), e.tres("x", "+"))
+
+    c = Caja(3)
+    print(c.escalar(2), c.escalar(1.5))
+
+    total = 0
+    for i in range(100):
+        total = total + e.dos(i)
+    print(total, e.veces)
+
+
+main()

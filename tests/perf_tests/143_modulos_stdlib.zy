@@ -1,0 +1,49 @@
+# Módulos: bisect, heapq, string, statistics, itertools.
+import bisect
+xs = [1, 3, 3, 7]
+print(bisect.bisect_left(xs, 3), bisect.bisect_right(xs, 3), bisect.bisect(xs, 0))
+bisect.insort(xs, 5)
+print(xs)
+from bisect import insort_left, bisect_left
+names = ["ana", "bob", "eva"]
+insort_left(names, "carl")
+print(names, bisect_left(names, "d"))
+
+import heapq
+h = []
+for x in [5, 1, 8, 3, 2]:
+    heapq.heappush(h, x)
+print(h[0], [heapq.heappop(h) for _ in range(5)])
+xs = [9, 4, 7, 1]
+heapq.heapify(xs)
+print(xs[0], heapq.nlargest(2, [3, 9, 4]), heapq.nsmallest(2, [3, 9, 4]))
+pq = []
+heapq.heappush(pq, (2, "b"))
+heapq.heappush(pq, (1, "a"))
+print(heapq.heappop(pq), heapq.heappushpop(pq, (0, "z")), list(heapq.merge([1, 4], [2, 3])))
+
+import string
+print(string.ascii_lowercase, string.digits, len(string.punctuation), string.capwords("hello big world"))
+from string import ascii_uppercase
+print(ascii_uppercase[:3])
+
+import statistics as st
+d = [2, 4, 4, 4, 5, 5, 7, 9]
+print(st.mean(d), st.median(d), st.mode(d), st.pstdev(d), round(st.stdev(d), 6))
+print(st.median([1, 3, 5]), st.median_low([1, 2, 3, 4]), st.median_high([1, 2, 3, 4]), st.multimode([1, 1, 2, 2, 3]))
+print(round(st.variance([1.5, 2.5, 2.5, 2.75, 3.25, 4.75]), 6), st.fmean([1, 2, 3]))
+try:
+    st.mean([])
+except st.StatisticsError as e:
+    print("error", e)
+
+import itertools as it
+print(list(it.islice(it.count(10, 2), 3)), list(it.accumulate([1, 2, 3, 4])))
+print(list(it.chain([1, 2], [3])), list(it.product("ab", repeat=2)))
+print(list(it.permutations([1, 2, 3], 2)), list(it.combinations("abcd", 2)))
+print([(k, list(g)) for k, g in it.groupby("aabbbc")])
+print(list(it.zip_longest([1, 2, 3], "ab", fillvalue="-")), list(it.pairwise([1, 2, 3])))
+print(list(it.takewhile(lambda x: x < 3, [1, 2, 5, 1])), list(it.dropwhile(lambda x: x < 3, [1, 2, 5, 1])))
+print(list(it.islice(it.cycle("ab"), 5)), list(it.repeat(7, 3)), list(it.batched(range(7), 3)))
+print(list(it.combinations_with_replacement([1, 2], 2)), list(it.starmap(pow, [(2, 3), (3, 2)])))
+

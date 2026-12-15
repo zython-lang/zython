@@ -1,0 +1,13 @@
+# a if c else b con ramas de tipos distintos: cada rama conserva su tipo.
+def f(c: bool):
+    x = 1 if c else 2.5
+    y = "a" if c else 3
+    z = None if c else 5
+    w = 2 if c else 3
+    return x, y, z, w
+print(f(True), f(False))
+n = 4
+a = 0 if n > 5 else 1.5
+print(a, a + 1)
+b = [1 if i % 2 else 0.5 for i in range(4)]
+print(b)

@@ -1,0 +1,6 @@
+err: Traceback (most recent call last):
+err:   File "06_errors.py", line 45, in <module>
+err:   File "06_errors.py", line 31, in web_event
+err: KeyError: 'zz'
+out: main ok
+out: capturada: list index out of range

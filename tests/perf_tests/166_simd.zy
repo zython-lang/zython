@@ -1,0 +1,28 @@
+# zython.lowlevel.Vec: SIMD vectors (lanes, splat, masks, reductions,
+# saturation, load/store). Under CPython it runs on tests/pyref.
+from zython.lowlevel import Vec, Ptr, select, f32, i32, u8
+
+a = Vec[f32, 4]([1.0, 2.0, 3.0, 4.0])
+b = Vec[f32, 4](0.5)
+c = a * b + 1.0
+print(c, c.sum(), c.min(), c.max(), c[2])
+m = a > 2.0
+print(m, m.any(), m.all())
+print(select(m, a, b))
+x = Vec[i32, 8](list(range(8)))
+print(x * 3 - 1, (x * 3 - 1).sum(), x // 3, x % 3)
+s = Vec[u8, 4]([250, 10, 0, 255])
+print(s.add_sat(10), s.sub_sat(20))
+p = Ptr[f32](8)
+for i in range(8):
+    p[i] = i * 1.5
+v = Vec[f32, 8].load(p)
+(v * 2.0).store(p)
+print(v, p[7], (v * 2.0).tolist())
+def dot(u: Vec[f32, 4], w: Vec[f32, 4]) -> float:
+    return (u * w).sum()
+print(dot(a, a))
+t = Vec[f32, 4]([0.1, -2.25, 9.0, 0.3])
+print(t, t.abs(), t.abs().sqrt(), t.floor(), (t * 2.0).max())
+k = Vec[i32, 4]([7, -7, 9, -9])
+print(k // 2, k % 4, -k)

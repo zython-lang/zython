@@ -1,0 +1,20 @@
+# Inline assembly (x86-64): outputs, inputs, fixed registers, clobbers.
+from zython.lowlevel import asm, u64, u32, Ptr
+
+def add1(x: u64) -> int:
+    return asm[u64]("mov %[a], %[ret]\n add $1, %[ret]", a=x)
+
+def ticks() -> int:
+    lo = asm[u32]("rdtsc", out="={eax}", clobbers="edx")
+    return lo
+
+def store(p: Ptr[u64], v: int):
+    asm("movq %[v], (%[p])", p=p, v=v, clobbers="memory")
+
+print(add1(41), add1(2**40))
+print(ticks() >= 0)
+asm("pause")
+p = Ptr[u64](2)
+store(p, 1234)
+print(p[0])
+print(asm[int]("mov %[a], %[ret]\n imul %[b], %[ret]", a=6, b=7))

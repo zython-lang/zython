@@ -1,0 +1,23 @@
+# bare.irq (x86-64): handlers with and without error code, their stubs in the
+# interrupt table (Ptr.static), lidt. Built only: an IDT needs ring 0.
+from zython.lowlevel import Ptr, u64
+import bare.irq as irq
+import bare.mem as mem
+
+ticks = 0
+
+@irq.handler
+def on_timer(frame: Ptr[u64]):
+    global ticks
+    ticks += 1
+    mem.write8(0xB8000, 65)
+
+@irq.handler(error_code=True)
+def on_fault(frame: Ptr[u64]):
+    mem.write64(0xB8008, frame[0])
+
+idt = Ptr[u64].static(512)
+irq.set_gate(idt, 32, irq.address(on_timer))
+irq.set_gate(idt, 14, irq.address(on_fault))
+irq.load_idt(idt, 256)
+irq.enable()

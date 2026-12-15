@@ -1,0 +1,46 @@
+# Valores dinamicos y orden de strings: una lista heterogenea que ademas se
+# opera, y comparaciones de texto, que es como se ordena y se clasifica.
+
+
+def clasificar(c):
+    if c >= "0" and c <= "9":
+        return "digito"
+    if c >= "a" and c <= "z":
+        return "minuscula"
+    if c >= "A" and c <= "Z":
+        return "mayuscula"
+    return "otro"
+
+
+def main():
+    mezcla = [1, 2.5, "hola", True]
+    print(mezcla)
+    for v in mezcla:
+        print(v, type(v) == str)
+
+    # aritmetica sobre los dinamicos
+    print(mezcla[0] + mezcla[1])
+    print(mezcla[0] * 3)
+    print(mezcla[2] + "!")
+    print(mezcla[1] - mezcla[0])
+    print(mezcla[0] / mezcla[1])
+
+    # orden de strings
+    palabras = ["pera", "Manzana", "kiwi", "banana", "Uva"]
+    print(sorted(palabras))
+    print(min(palabras), max(palabras))
+    print("abc" < "abd", "abc" < "ab", "" < "a")
+
+    for c in "a9Z_":
+        print(c, clasificar(c))
+
+    # tuplas heterogeneas en una lista
+    pares = []
+    pares.append(("n", 1))
+    pares.append(("s", "x"))
+    pares.append(("f", 2.0))
+    for k, v in pares:
+        print(k, v)
+
+
+main()

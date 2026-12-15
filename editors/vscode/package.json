@@ -1,0 +1,47 @@
+{
+  "name": "zython",
+  "displayName": "Zython",
+  "description": "Zython for Python files: errors, hover with inferred types, go to definition, completion and a debugger, through `zy lsp` and `zy dap`.",
+  "version": "0.1.0",
+  "publisher": "zython",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages", "Debuggers"],
+  "activationEvents": ["onLanguage:python", "onDebugResolve:zython"],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Zython",
+      "properties": {
+        "zython.path": {
+          "type": "string",
+          "default": "zy",
+          "description": "The `zy` executable."
+        }
+      }
+    },
+    "debuggers": [
+      {
+        "type": "zython",
+        "label": "Zython",
+        "languages": ["python"],
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": { "type": "string", "description": "The Python file to run.", "default": "${file}" },
+              "stopOnEntry": { "type": "boolean", "description": "Stop at the first line.", "default": false }
+            }
+          }
+        },
+        "initialConfigurations": [
+          { "type": "zython", "request": "launch", "name": "Zython: current file", "program": "${file}" }
+        ]
+      }
+    ],
+    "breakpoints": [{ "language": "python" }]
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

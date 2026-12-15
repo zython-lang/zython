@@ -1,0 +1,9 @@
+def match(x):
+    return x + 1
+def main():
+    case = 3
+    print(match(case))
+    match_ = 1
+    print(match_)
+    d = {"match": 5, "case": 6}
+    print(d["match"] + d["case"])

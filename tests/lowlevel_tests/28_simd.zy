@@ -1,0 +1,54 @@
+# `@simd` / `simd(range(...))`: the loop's floating-point arithmetic may be
+# reordered (a reduction in SIMD lanes, as C's `#pragma omp simd`); the sum
+# agrees with the serial one up to its last bits (here exact: every partial
+# sum is a number float32 holds).
+from zython.lowlevel import Ptr, f32, f64, i64
+
+
+def dot(n: i64, a: Ptr[f32], b: Ptr[f32]) -> f32:
+    acc: f32 = 0.0
+    @simd
+    for i in range(n):
+        acc += a[i] * b[i]
+    return acc
+
+
+def norm2(n: i64, a: Ptr[f64]) -> f64:
+    s = 0.0
+    for i in simd(range(n)):
+        s += a[i] * a[i]
+    return s
+
+
+def scale(n: i64, a: Ptr[f32], k: f32):
+    @simd
+    for i in range(n):
+        a[i] = a[i] * k
+
+
+n = 1000
+a = Ptr[f32](n)
+b = Ptr[f32](n)
+c = Ptr[f64](n)
+for i in range(n):
+    a[i] = i * 0.25
+    b[i] = 0.5
+    c[i] = i * 0.5
+print(dot(n, a, b))
+print(norm2(n, c))
+scale(n, a, 2.0)
+print(a[0], a[999])
+
+
+def total(n: i64, a: Ptr[f64]) -> f64:
+    s = 0.0
+    for i in simd(range(n)):
+        s += a[i]
+    return s
+
+
+inf = float("inf")
+c[3] = inf
+print(total(n, c), total(5, c), total(0, c))
+c[4] = -inf
+print(total(n, c))

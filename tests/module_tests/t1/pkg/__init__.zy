@@ -1,0 +1,5 @@
+NAME = "pkg"
+print("init pkg")
+
+def who():
+    return NAME

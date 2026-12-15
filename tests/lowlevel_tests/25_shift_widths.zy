@@ -1,0 +1,35 @@
+# A shift is as wide as its left operand: a Python `int` on the left (`1 << r`)
+# is exact, a machine integer shifts natively; a machine integer with a Python
+# `int` in `|`, `&`, `^` gives the exact Python `int`.
+from zython.lowlevel import i64
+import math
+
+
+def f(ra: i64, rb: i64, m: i64) -> int:
+    rm = m | (1 << ra) | (1 << rb)
+    s: i64 = 3
+    E: i64 = 2
+    return rm + ((((s | ((E + 15) << 10)) | 5)) & 0xffff) + (rm >> 1)
+
+
+def half(x: float) -> i64:
+    s: i64 = 0
+    if x < 0.0:
+        s = 32768
+        x = -x
+    e: i64 = 0
+    m, e = math.frexp(x)
+    E: i64 = e - 1
+    man: i64 = round((2.0 * m - 1.0) * 1024.0)
+    return ((s | ((E + 15) << 10)) | man) & 0xffff
+
+
+def g(E: i64, s: i64, k: int) -> i64:
+    a = (E + 15) & 3
+    b = (s | k) | E
+    c = (E + 15) << 2
+    d = (s | (E << 3)) | 1
+    return a + b + c + d
+
+
+print(f(3, 5, 1), half(3.5), half(-0.1), g(5, 7, 9), 1 << 70)

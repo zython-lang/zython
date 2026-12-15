@@ -1,0 +1,27 @@
+import bz2
+import gzip
+import pickle
+import zlib
+
+data = b"compression round trip " * 300 + bytes(range(256))
+
+c = zlib.compress(data)
+print(len(c) < len(data), zlib.decompress(c) == data)
+print(zlib.crc32(data), zlib.adler32(data))
+print(zlib.decompress(zlib.compress(data, 9, -15), -15) == data)
+print(zlib.decompress(zlib.compress(data, 1, 31), 47) == data)
+
+g = gzip.compress(data)
+print(g[:2], gzip.decompress(g + gzip.compress(b"!")) == data + b"!")
+
+b = bz2.compress(data)
+print(b[:4], bz2.decompress(b) == data)
+d = bz2.BZ2Decompressor()
+print(d.decompress(b + b"rest") == data, d.unused_data, d.eof)
+
+obj = {"n": [1, -2, 2**70, 3.5], "t": (True, None), "s": "héllo", "b": b"\x00\xff", "f": frozenset([1])}
+p = pickle.dumps(obj)
+print(pickle.loads(p) == obj)
+print(pickle.dumps([1, "two", {"k": (3.0,)}]))
+for proto in range(6):
+    print(proto, pickle.loads(pickle.dumps({"a": [1, 2], "b": {3}}, protocol=proto)))

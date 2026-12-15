@@ -1,0 +1,22 @@
+# Valores dinámicos: tuplas (de una cola), `is None`, igualdad de contenedores.
+import json
+import queue
+
+q = queue.Queue()
+q.put((1, "uno"))
+q.put((2, "dos", 2.5))
+q.put(("solo",))
+a = q.get()
+print(a, len(a), a[0], a[1], a[-1])
+print(q.get())
+print(q.get())
+print(a == (1, "uno"), a != (1, "dos"))
+x = json.loads('[1, [2, 3], {"k": [4]}]')
+y = json.loads('[1, [2, 3], {"k": [4]}]')
+print(x == y, x[1] == y[1], x[2] == y[2], x is y)
+n = json.loads("null")
+print(n is None, n is not None, x is None)
+total = 0
+for v in json.loads("[1, 2, 3]"):
+    total += v
+print(total)

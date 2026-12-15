@@ -1,0 +1,11 @@
+def calc():
+    a = b = 3
+    return a * b
+def main():
+    print(calc())
+    for i in range(2):
+        x = y = i
+        print(x, y)
+    d = {}
+    d["p"] = d["q"] = 1
+    print(d["p"], d["q"])

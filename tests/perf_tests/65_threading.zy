@@ -1,0 +1,91 @@
+# threading con un GIL de verdad: hilos de sistema, Lock, RLock, Event,
+# Semaphore, Barrier y queue.Queue. La salida es la misma que en Python
+# porque el GIL da la misma semantica: los contenedores quedan seguros y un
+# programa con carreras se comporta igual.
+import threading
+import queue
+
+RESULTS = []
+LOCK = threading.Lock()
+CONTADOR = [0]
+
+
+def trabajo(n):
+    total = 0
+    for i in range(n):
+        total = total + i
+    with LOCK:
+        RESULTS.append(total)
+
+
+def incrementar(veces):
+    for i in range(veces):
+        with LOCK:
+            CONTADOR[0] = CONTADOR[0] + 1
+
+
+def productor(q, n):
+    for i in range(n):
+        q.put(i * i)
+    q.put(-1)
+
+
+def esperar_evento(ev, salida):
+    ev.wait()
+    with LOCK:
+        salida.append("visto")
+
+
+def main():
+    # 1. hilos con resultado acumulado bajo candado
+    hilos = []
+    for k in [100, 200, 300]:
+        t = threading.Thread(target=trabajo, args=(k,))
+        hilos.append(t)
+        t.start()
+    for t in hilos:
+        t.join()
+    print(sorted(RESULTS))
+
+    # 2. seccion critica: sin candado esto seria una carrera
+    ths = []
+    for i in range(4):
+        t = threading.Thread(target=incrementar, args=(500,))
+        ths.append(t)
+        t.start()
+    for t in ths:
+        t.join()
+    print(CONTADOR[0])
+
+    # 3. cola entre un productor y el hilo principal
+    q = queue.Queue()
+    p = threading.Thread(target=productor, args=(q, 5))
+    p.start()
+    leidos = []
+    while True:
+        v = q.get()
+        if v == -1:
+            break
+        leidos.append(v)
+    p.join()
+    print(leidos)
+
+    # 4. evento
+    ev = threading.Event()
+    salida = []
+    w = threading.Thread(target=esperar_evento, args=(ev, salida))
+    w.start()
+    ev.set()
+    w.join()
+    print(salida, ev.is_set())
+
+    # 5. candado reentrante
+    r = threading.RLock()
+    r.acquire()
+    r.acquire()
+    r.release()
+    r.release()
+    print("rlock ok", r.locked())
+
+
+main()

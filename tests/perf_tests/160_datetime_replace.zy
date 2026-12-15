@@ -1,0 +1,5 @@
+from datetime import datetime, timezone, timedelta
+d = datetime(2024, 1, 2, 3, 4, 5)
+print(d.replace(year=2025), d.replace(tzinfo=timezone.utc), d.replace(microsecond=7))
+e = datetime(2024, 1, 2, tzinfo=timezone(timedelta(hours=2)))
+print(e.replace(tzinfo=None), e.replace(day=9))

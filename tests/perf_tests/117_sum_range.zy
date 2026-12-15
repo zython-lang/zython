@@ -1,0 +1,6 @@
+# sum() de un range directamente: la fórmula de la progresión, sin recorrerlo
+# (también con paso negativo, vacío y resultados de más de 64 bits).
+print(sum(range(10)), sum(range(10, 0, -3)), sum(range(5, 5)), sum(range(-7, 30, 4)))
+n = 3_000_000_000
+print(sum(range(n)), sum(range(1, n, 7)))
+print(sum(range(n, 0, -1)) == n * (n + 1) // 2)

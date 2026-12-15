@@ -1,0 +1,19 @@
+import secrets
+import logging
+import subprocess
+
+def main():
+    n = secrets.randbelow(10)
+    print(0 <= n and n < 10)
+    h = secrets.token_hex(4)
+    print(len(h))
+    xs = [1, 2, 3]
+    c = secrets.choice(xs)
+    print(c in xs)
+    logging.warning("cuidado")
+    logging.info("no se ve")
+    logging.basicConfig(level=logging.INFO)
+    logging.info("ahora si")
+    print(subprocess.call("true"), subprocess.call("false"))
+    print(subprocess.getoutput("echo hola"))
+main()

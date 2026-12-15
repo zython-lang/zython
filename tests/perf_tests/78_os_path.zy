@@ -1,0 +1,17 @@
+# os.path: expanduser, isabs, normpath, abspath, splitext, isdir, isfile,
+# getsize; y una constante de módulo inicializada con una llamada.
+import os
+
+R = os.path.expanduser("~/x.log")
+
+
+def f() -> str:
+    return R
+
+
+print(f() == os.path.join(os.path.expanduser("~"), "x.log"))
+print(len(os.getcwd()) > 0, os.path.isabs("/a"), os.path.isabs("a/b"))
+print(os.path.normpath("/a//b/./c/../d"), os.path.normpath("a/../../b"), os.path.normpath(""))
+print(os.path.splitext("dir.x/archivo.tar.gz"), os.path.splitext(".bashrc"), os.path.splitext("sin"))
+print(os.path.isdir("/tmp"), os.path.isfile("/tmp"), os.path.isfile("/etc/hostname"), os.path.isdir("/no/existe"))
+print(os.path.getsize("/etc/hostname") > 0, os.path.abspath("/x/../y"))

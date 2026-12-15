@@ -1,0 +1,18 @@
+# `_` como destino (desempaquetar, for): se descarta.
+def f():
+    return 1, 2
+
+
+a, _ = f()
+print(a)
+
+
+def g():
+    x, _ = f()
+    _, y = f()
+    return x + y
+
+
+print(g())
+for _, v in [(1, 2)]:
+    print(v)

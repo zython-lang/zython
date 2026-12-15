@@ -1,0 +1,9 @@
+def main():
+    xs = [1, 2, 3, 4]
+    if (n := len(xs)) > 3:
+        print(n)
+    while (m := n - 1) > 1:
+        n = m
+    print(n)
+    print([(w := i * 2) + w for i in range(3)])
+    print(sum((k := j) for j in range(4)))

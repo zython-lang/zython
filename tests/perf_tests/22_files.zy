@@ -1,0 +1,47 @@
+# E/S de ficheros: open/read/readline/readlines/write/close y el modo append.
+# El fichero se crea y se borra dentro del propio programa.
+import os
+
+
+def main():
+    fh = open("tmp_io.txt", "w")
+    fh.write("primera\n")
+    fh.write("segunda\n")
+    fh.close()
+
+    fh = open("tmp_io.txt")
+    print(fh.read())
+    fh.close()
+
+    fh = open("tmp_io.txt")
+    print(fh.readline().strip())
+    print(fh.readline().strip())
+    fh.close()
+
+    fh = open("tmp_io.txt")
+    print(fh.readlines())
+    fh.close()
+
+    fh = open("tmp_io.txt", "a")
+    fh.write("tercera\n")
+    fh.close()
+
+    fh = open("tmp_io.txt")
+    print(len(fh.read()))
+    fh.close()
+
+    with open("tmp_io.txt") as fh:
+        data = fh.read()
+    print(data.count("\n"))
+
+    n = 0
+    with open("tmp_io.txt") as fh:
+        for line in fh:
+            n += 1
+            print(n, line.strip())
+    print("lineas", n)
+
+    os.remove("tmp_io.txt")
+
+
+main()

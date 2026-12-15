@@ -1,0 +1,1 @@
+error: part0.py:5:14: @checkfree function 'bad_idx' retains unproven bounds check on 'xs[...]'

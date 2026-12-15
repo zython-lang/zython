@@ -1,0 +1,125 @@
+# A function passed by keyword through **kw into a field that also holds a
+# class and None, then called through the field (argparse's `type=`).
+
+
+class Act:
+    def __init__(self, dest, type=None):
+        self.dest = dest
+        self.type = type
+
+
+class P:
+    def __init__(self):
+        self.acts = []
+
+    def add(self, dest, **kw):
+        a = Act(dest, **kw)
+        self.acts.append(a)
+        return a
+
+    def find(self, name):
+        for a in self.acts:
+            if a.dest == name:
+                return a
+        return None
+
+    def conv(self, a, text):
+        if a.type is None:
+            return text
+        try:
+            value = a.type(text)
+        except (ValueError, TypeError):
+            return "bad " + a.type.__name__
+        return value
+
+    def parse(self, args):
+        out = {}
+        for x in args:
+            k, v = x.split("=")
+            out[k] = self.conv(self.find(k), v)
+        return out
+
+
+def up(s):
+    return s.upper()
+
+
+p = P()
+p.add("n", type=int)
+p.add("s", type=up)
+p.add("q")
+print(p.parse(["n=3", "s=abc", "q=z"]))
+print(p.parse(["n=x"]))
+
+
+class Wrap:
+    def __init__(self, data):
+        self.data = data
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return Wrap(self.data[i])
+        return self.data[i]
+
+
+w = Wrap([1, 2, 3, 4])
+v = Wrap("texto")
+print(w[1:3].data, w[::-1].data, v[1:4].data, w[2], v[0])
+
+
+def rest(args):
+    # A tuple rebound to its own slice is still a tuple.
+    if not isinstance(args, tuple):
+        return "not tuple"
+    if len(args) > 1:
+        args = args[1:]
+    return args
+
+
+print(rest(([1, 2],)), rest((1, 2, 3)), rest(("a", 2)), rest([1, 2]))
+
+
+def nothing(x):
+    if x > 0:
+        raise ValueError("no value")
+
+
+for f in (int, float):
+    try:
+        print(f(nothing(0)))
+    except TypeError as e:
+        print("TypeError", e)
+
+
+class Expected(Exception):
+    pass
+
+
+def expected(f):
+    # A decorated method's original called inside a `try`: what it raises
+    # reaches the handler.
+    def wrapper(*args, **kwargs):
+        try:
+            f(*args, **kwargs)
+        except Exception as e:
+            raise Expected(type(e).__name__ + ": " + str(e))
+        raise RuntimeError("no failure")
+    return wrapper
+
+
+class Checks:
+    def check(self, a, b):
+        if a != b:
+            raise AssertionError(str(a) + " != " + str(b))
+
+    @expected
+    def test_x(self):
+        self.check(1, 0)
+
+
+try:
+    Checks().test_x()
+except Expected as e:
+    print("expected", e)
+except AssertionError as e:
+    print("assert", e)

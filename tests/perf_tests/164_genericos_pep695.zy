@@ -1,0 +1,20 @@
+# Genericos PEP 695: restricciones, valores por omision y alias `type` (tambien
+# como valor).
+type Pair[T] = tuple[T, T]
+type Num = int | float
+
+def first[T: (int, str)](xs: list[T]) -> T:
+    return xs[0]
+
+def biggest[T: float](a: T, b: T) -> T:
+    return a if a > b else b
+
+class Box[T = int]:
+    def __init__(self, v: T):
+        self.v = v
+
+def swap[T](p: Pair[T]) -> Pair[T]:
+    return (p[1], p[0])
+
+print(first([3, 4]), first(["a"]), biggest(2.5, 1.0), Box(5).v, swap((1, 2)))
+print(Pair.__name__, Num.__value__)

@@ -1,0 +1,109 @@
+def sumsq(a, b):
+    total = 0
+    for i in range(a, b):
+        total += i * i
+    return total
+
+def stepped(a, b, s):
+    total = 0
+    for i in range(a, b, s):
+        total += i
+    return total
+
+def poly(n):
+    c = 0
+    for i in range(n):
+        if i * i * 3 - 2 * i + 1 > 50:
+            c += 1
+        if (i * 7) % 5 == 2:
+            c += 10
+        if i // 3 == 2:
+            c += 100
+    return c
+
+def nested(n):
+    t = 0
+    for i in range(n):
+        for j in range(i):
+            t += i * j
+    return t
+
+def triple(n):
+    t = 0
+    for i in range(1, n):
+        for j in range(1, n):
+            for k in range(1, n):
+                if i * j * k % 7 == 0:
+                    t += 1
+    return t
+
+def floaty(n):
+    s = 0.0
+    for i in range(1, n):
+        s += 1.0 / (i * i)
+        s += i * 0.5
+    return s
+
+def big_start(n):
+    total = 0
+    for i in range(n, n + 3):
+        total += i
+    return total
+
+def acc_near_limit(n):
+    total = 85070591730234615865843651857942052864
+    for i in range(n):
+        total += 1
+    return total
+
+def lit_loop():
+    t = 0
+    for i in range(10):
+        t += i * i
+    for j in range(20, 0, -3):
+        t -= j
+    return t
+
+def counter_use(n):
+    xs = []
+    for i in range(n):
+        xs.append(i * 2)
+    s = 0
+    for x in xs:
+        s += x
+    return s
+
+def rebind(n):
+    t = 0
+    for i in range(n):
+        i = i * 2
+        t += i
+    return t
+
+def div_by_counter(n):
+    t = 0
+    for i in range(1, n):
+        t += 1000 // i + 1000 % i
+    return t
+
+def main():
+    print(sumsq(0, 1000), sumsq(-1000, 1000))
+    print(sumsq(2147483640, 2147483650))
+    print(sumsq(-2147483650, -2147483640))
+    print(sumsq(9223372036854775800, 9223372036854775810))
+    print(stepped(0, 100, 7), stepped(100, 0, -7), stepped(5, 5, 1), stepped(0, 10, -1))
+    print(stepped(0, 3000000000, 1000000000), stepped(-3000000000, 0, 999999999))
+    print(poly(100))
+    print(nested(100))
+    print(triple(40))
+    # Una suma de floats en un bucle paralelo se suma por tramos (codegen/
+    # spmd.zig): el último dígito puede diferir de sumar en serie.
+    print(round(floaty(1000), 6))
+    print(big_start(9223372036854775806), big_start(2147483646))
+    print(acc_near_limit(10))
+    print(lit_loop())
+    print(counter_use(1000))
+    print(rebind(10))
+    print(div_by_counter(100))
+
+main()

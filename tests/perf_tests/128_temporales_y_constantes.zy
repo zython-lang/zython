@@ -1,0 +1,37 @@
+# Constantes de módulo (SIDE = 40) y temporales enteros de una asignación
+# (k = (i * N + j) * 4) sustituidos por su expresión: mismos resultados.
+SIDE = 6
+STEP = SIDE * 2 - 3
+LIMIT: int = 10 ** 3
+print(SIDE, STEP, LIMIT, SIDE ** 2, -SIDE, SIDE // 4, SIDE % 4)
+N = 6
+xs = [0.0] * 200
+for i in range(N):
+    for j in range(N):
+        k = (i * N + j) * 4
+        xs[k] = i + j * 0.5
+        xs[k + 1] = k * 1.0
+        xs[k + 2] = -k * 2.0
+        if i == j:
+            xs[k + 3] = 7.0
+print(sum(xs), xs[0:12])
+# no se sustituye: uso fuera del bloque, reasignado, lista
+tot = 0
+for i in range(3):
+    m = i * 2
+    tot += m
+print(tot, m)
+a = [1, 2]
+for i in range(2):
+    b = a + [i]
+    b.append(9)
+    print(b)
+def f(n: int):
+    r = n * 2 + 1
+    return [r, r + 1]
+print(f(4))
+for i in range(3):
+    q = i * 3
+    i2 = q + 1
+    q = 5
+    print(i2, q)

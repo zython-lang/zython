@@ -1,0 +1,43 @@
+# asyncio sobre fibras: async def, await, asyncio.run, gather (con orden de
+# ejecución concurrente como Python), sleep, excepciones en tareas, métodos.
+import asyncio
+
+
+async def paso(nombre: str, n: int) -> str:
+    for i in range(n):
+        print(nombre, i)
+        await asyncio.sleep(0)
+    return nombre * 2
+
+
+async def falla(x: int) -> int:
+    await asyncio.sleep(0.01)
+    if x > 1:
+        raise ValueError("x grande")
+    return x
+
+
+class Cuenta:
+    def __init__(self):
+        self.total = 0
+
+    async def sumar(self, v: int) -> int:
+        await asyncio.sleep(0.001 * v)
+        self.total += v
+        return self.total
+
+
+async def main() -> int:
+    r = await asyncio.gather(paso("a", 3), paso("b", 2))
+    print(r)
+    try:
+        await asyncio.gather(falla(1), falla(5))
+    except ValueError as e:
+        print("capturado", e)
+    c = Cuenta()
+    print(await asyncio.gather(c.sumar(3), c.sumar(1), c.sumar(2)))
+    print(c.total)
+    return 7
+
+
+print(asyncio.run(main()))

@@ -1,0 +1,22 @@
+# datetime (en Python, sobre time) y time.gmtime/strftime/struct_time:
+# aritmética de fechas, timedelta, strftime, fromisoformat, strptime.
+from datetime import datetime, date, timedelta, time
+import datetime as dtm
+a = date(2024, 3, 1)
+b = date(2023, 12, 25)
+print(a - b, (a - b).days, a > b, sorted([a, b]), a.weekday(), a.isoweekday(), a.isocalendar())
+print(repr(a), repr(timedelta(days=-1)), timedelta(seconds=90), timedelta(minutes=1.5).total_seconds())
+d = datetime(2024, 2, 28, 23, 30, 15, 250000)
+print(d + timedelta(hours=1), d.isoformat(), repr(d), d.date(), d.time(), d.strftime("%A %d %B %Y %I:%M %p %j"))
+print(datetime.fromisoformat("2024-05-06T07:08:09"), datetime.strptime("2021-03-04 05:06", "%Y-%m-%d %H:%M"))
+print({a: 1}[date(2024, 3, 1)], dtm.date(2020, 1, 1), timedelta(weeks=1) // timedelta(days=1), timedelta(days=3) * 2)
+try:
+    date(2023, 2, 29)
+except ValueError as e:
+    print("ValueError", e)
+d = datetime(2024, 1, 31, 12, 0)
+print(d, d + timedelta(days=1), (d + timedelta(hours=36)).day, timedelta(days=1, hours=2))
+print(date(2024, 2, 29).isoformat(), d.strftime("%Y/%m/%d"))
+import time
+t = time.gmtime(0)
+print(t, t.tm_year, t[0], t[6], time.strftime("%Y-%m-%d %H:%M:%S %a %b %j", t), time.asctime(time.gmtime(86400 * 365)))

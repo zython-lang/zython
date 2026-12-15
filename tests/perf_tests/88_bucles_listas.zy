@@ -1,0 +1,78 @@
+# Bucles paralelos con listas (codegen/spmd.zig): lecturas con cualquier
+# índice, escrituras en la casilla de la vuelta, `+=` sobre casillas,
+# listas de enteros, IndexError a mitad de bucle (la lista queda como en
+# Python) y una lista escrita que es la misma que la leída (no se
+# paraleliza).
+
+
+def mapa(xs, ys):
+    for i in range(len(xs)):
+        ys[i] = xs[i] * 2.0 + 1.0
+
+
+def punto(xs, ys):
+    s = 0.0
+    for i in range(len(xs)):
+        s += xs[i] * ys[i]
+    return s
+
+
+def acumula(xs, ys):
+    for i in range(len(ys)):
+        ys[i] += xs[i] * 0.5
+
+
+def vecinos(xs):
+    c = 0
+    for i in range(1, len(xs) - 1):
+        if xs[i] > xs[i - 1] and xs[i] > xs[i + 1]:
+            c += 1
+    return c
+
+
+def enteros(ns, out):
+    for i in range(len(ns)):
+        out[i] = ns[i] * ns[i] - ns[-1]
+
+
+def fuera(xs, ys, n):
+    for i in range(n):
+        ys[i] = xs[i] + 1.0
+
+
+def alias(xs):
+    ys = xs
+    for i in range(1, len(xs)):
+        ys[i] = xs[i - 1] + 1.0
+
+
+def grande(ns, out):
+    for i in range(len(ns)):
+        out[i] = ns[i] * 4611686018427387904
+
+
+N = 200_000
+xs = [float(i % 100) for i in range(N)]
+ys = [0.0] * N
+mapa(xs, ys)
+print(ys[0], ys[1], ys[N - 1])
+print(punto(xs, ys))
+acumula(xs, ys)
+print(ys[5], ys[N - 1])
+print(vecinos([1.0, 3.0, 2.0, 5.0, 4.0, 4.0, 6.0, 1.0]))
+ns = list(range(10))
+out = [0] * 10
+enteros(ns, out)
+print(out)
+zs = [0.0] * 10
+try:
+    fuera([1.0] * 5, zs, 8)
+except IndexError as e:
+    print("IndexError:", e)
+print(zs)
+a = [0.0] * 6
+alias(a)
+print(a)
+g = [0] * 4
+grande([1, 2, 3, 4], g)
+print(g)

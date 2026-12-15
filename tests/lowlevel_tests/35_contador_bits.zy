@@ -1,0 +1,21 @@
+# Arithmetic on a range counter mixed with literals and bitwise operators
+# (C's (int16_t) cast), and a machine-int counter declared in a block.
+from zython.lowlevel import Ptr, i16, i64
+
+
+def f(H: i64) -> i64:
+    order = Ptr[i16].stack(16, zero=False)
+    for h in range(0, H):
+        order[(h)] = ((((h) + 32768) & 0xffff) - 32768)
+    t: i64 = 0
+    for h in range(0, H):
+        t += order[h]
+    if t > 0:
+        picked: i64 = 0
+        while picked < 3:
+            picked += 1
+        t += picked
+    return t
+
+
+print(f(10))

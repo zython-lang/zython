@@ -1,0 +1,73 @@
+"""Paridad completa del modulo `math`.
+
+Cada funcion se evalua sobre una rejilla de valores y se imprime su resultado:
+lo que se compara no es una aproximacion, es la representacion decimal exacta
+que imprime Python, asi que un ultimo bit distinto ya falla. Es la unica forma
+de comprobar que `gamma` usa la misma serie que Python y no la de la
+biblioteca de C, que no da lo mismo.
+"""
+
+import math
+
+
+def grid():
+    out = []
+    v = -4.0
+    while v <= 4.0:
+        out.append(v)
+        v = v + 0.25
+    return out
+
+
+def positives():
+    return [0.001, 0.25, 0.5, 1.0, 1.5, 2.0, 3.5, 7.0, 12.25, 40.0, 150.0]
+
+
+def main():
+    print(math.pi, math.e, math.tau)
+    print(math.inf, -math.inf, math.nan)
+
+    for x in grid():
+        print(x, math.sinh(x), math.cosh(x), math.tanh(x))
+        print(x, math.asinh(x), math.atan(x), math.cbrt(x))
+        print(x, math.exp2(x), math.expm1(x), math.copysign(2.5, x))
+        print(x, math.erf(x), math.erfc(x), math.ulp(x) if x != 0 else 0.0)
+        print(x, math.frexp(x), math.modf(x), math.ldexp(x, 7))
+        print(x, math.nextafter(x, 10.0), math.remainder(x, 1.75))
+
+    for x in positives():
+        print(x, math.gamma(x), math.lgamma(x))
+        print(x, math.log(x), math.log1p(x), math.log(x, 2.0), math.log(x, 10.0))
+        print(x, math.acosh(x + 1.0), math.atanh(1.0 / (x + 1.0)))
+        print(x, math.fmod(x, 1.5), math.fmod(-x, 1.5))
+        print(x, math.sqrt(x), math.hypot(x, 1.5), math.pow(x, 1.5))
+
+    for n in [0, 1, 2, 3, 10, 99, 100, 10**6, 10**12 + 5, 2**40 - 1]:
+        print(n, math.isqrt(n))
+
+    for n in [0, 1, 5, 10, 20, 52, 60]:
+        for k in [0, 1, 2, 5, 61]:
+            print(n, k, math.comb(n, k), math.perm(n, k))
+
+    for n in [0, 1, 5, 12, 20, 25]:
+        print(n, math.factorial(n))
+
+    for a in [0, 1, 6, 12, 35, 100, -18]:
+        for b in [0, 1, 4, 18, 49, -15]:
+            print(a, b, math.gcd(a, b), math.lcm(a, b))
+
+    xs = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    print(math.fsum(xs), sum(xs), math.prod(xs))
+    big = [1e100, 1.0, -1e100, 1.0]
+    print(math.fsum(big), sum(big))
+    print(math.sumprod([1.5, 2.5, 3.5], [0.5, -1.5, 2.0]))
+    print(math.dist([1.0, 2.0, 3.0], [4.0, 6.0, 8.0]))
+
+    print(math.isclose(1.0, 1.0 + 1e-10), math.isclose(1.0, 1.05))
+    print(math.isclose(1.0, 1.05, rel_tol=0.1), math.isclose(0.0, 1e-12, abs_tol=1e-9))
+    print(math.isnan(math.nan), math.isinf(math.inf), math.isfinite(1.0))
+    print(math.floor(-2.5), math.ceil(-2.5), math.trunc(-2.5))
+    print(math.degrees(math.pi), math.radians(180.0))
+
+
+main()

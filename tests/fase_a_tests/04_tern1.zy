@@ -1,0 +1,6 @@
+def main():
+    for x in range(5):
+        y = "a" if x == 0 else "b" if x == 1 else "c" if x == 2 else "d"
+        print(y)
+    z = [1 if i else 0 for i in range(3)]
+    print(z)

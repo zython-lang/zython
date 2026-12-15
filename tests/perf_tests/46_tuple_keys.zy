@@ -1,0 +1,24 @@
+# Matriz dispersa con tuplas como clave de diccionario (comparacion y hash
+# campo a campo), desempaquetado de la clave, y conteo con get().
+# Matriz dispersa con dict de tuplas como clave, y acumulacion por defecto.
+def main():
+    celdas = {}
+    celdas[(0, 0)] = 1.5
+    celdas[(1, 2)] = 2.5
+    celdas[(0, 0)] = celdas[(0, 0)] + 1.0
+
+    total = 0.0
+    for clave in sorted(celdas.keys()):
+        f, c = clave
+        total += celdas[clave]
+        print(f, c, celdas[clave])
+    print(round(total, 2), len(celdas))
+    print((1, 2) in celdas, (9, 9) in celdas)
+
+    cuenta = {}
+    for ch in "abracadabra":
+        cuenta[ch] = cuenta.get(ch, 0) + 1
+    print(sorted(cuenta.items()))
+
+
+main()

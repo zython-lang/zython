@@ -1,0 +1,75 @@
+# Opcionales: estrechamiento por flujo (la guarda temprana y el `while`), y el
+# AttributeError de Python sobre None, capturable.
+
+
+class Nodo:
+    def __init__(self, v):
+        self.v = v
+        self.sig = None
+
+
+def construir(vals):
+    cabeza = None
+    prev = None
+    for v in vals:
+        n = Nodo(v)
+        if prev is None:
+            cabeza = n
+        else:
+            prev.sig = n
+        prev = n
+    return cabeza
+
+
+def largo(n):
+    if n is None:
+        return 0
+    k = 0
+    while n is not None:
+        k = k + 1
+        n = n.sig
+    return k
+
+
+def suma(n):
+    total = 0
+    while n is not None:
+        total = total + n.v
+        n = n.sig
+    return total
+
+
+def primero(n):
+    # guarda temprana: despues del return, `n` ya no puede ser None
+    if n is None:
+        return -1
+    return n.v
+
+
+def segundo(n):
+    if n is None or n.sig is None:
+        return -1
+    return n.sig.v
+
+
+def main():
+    lst = construir([1, 2, 3, 4])
+    print(largo(lst), suma(lst), primero(lst), segundo(lst))
+    print(largo(None), primero(None), segundo(None))
+
+    solo = construir([7])
+    print(segundo(solo))
+
+    # El AttributeError de Python sobre None, capturable
+    a = Nodo(1)
+    try:
+        print(a.sig.v)
+    except AttributeError as e:
+        print("capturado")
+
+    b = Nodo(2)
+    b.sig = Nodo(3)
+    print(b.sig.v)
+
+
+main()

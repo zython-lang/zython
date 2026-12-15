@@ -1,0 +1,14 @@
+# maxrss_kb: 8000
+# Una lista nueva por vuelta que no sale de la iteracion: el compilador debe
+# liberar su almacenamiento al terminarla. Sin eso el RSS crece con las vueltas.
+
+
+def main():
+    total = 0
+    for i in range(1000000):
+        xs = [i, i + 1, i + 2]
+        total += xs[2]
+    print(total)
+
+
+main()

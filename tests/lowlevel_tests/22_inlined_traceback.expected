@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "22_inlined_traceback.zy", line 7, in <module>
+    print(g(2))
+          ~^^^
+  File "22_inlined_traceback.zy", line 5, in g
+    return f() + x
+           ~^^
+  File "22_inlined_traceback.zy", line 2, in f
+    return 1 // 0
+           ~~^^~~
+ZeroDivisionError: division by zero

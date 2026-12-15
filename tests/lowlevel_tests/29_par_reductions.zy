@@ -1,0 +1,21 @@
+# A par loop with reductions (total += v, best = max(best, v)) runs on every
+# core: its tranche starts from the type's zero and returns its partial
+# results as a tuple of numbers, which needs no GIL (it ran in series).
+from zython.lowlevel import Ptr, f64, i64
+
+
+def work(n: i64, a: Ptr[f64]) -> f64:
+    total = 0.0
+    best = 0.0
+    for i in par(range(n)):
+        v = a[i] * 2.0
+        total += v
+        best = max(best, v)
+    return total + best
+
+
+n = 1000
+a = Ptr[f64](n)
+for i in range(n):
+    a[i] = i * 0.5
+print(work(n, a))

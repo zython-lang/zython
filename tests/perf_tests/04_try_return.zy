@@ -1,0 +1,12 @@
+def f(a):
+    try:
+        if a > 5:
+            raise ValueError("big")
+        return a
+    except ValueError:
+        return -1
+
+def main():
+    print(f(3), f(9))
+
+main()

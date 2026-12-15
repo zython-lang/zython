@@ -1,0 +1,63 @@
+# Reflexión: getattr/setattr/hasattr con el nombre en una variable (también
+# sobre un valor dinámico), getattr con valor por omisión y su
+# AttributeError, vars()/__dict__, globals() y locals(); y una clase
+# "genérica" cuyo campo recibe tipos distintos en cada instancia.
+
+
+class Config:
+    def __init__(self, nombre: str, nivel: int, factor: float):
+        self.nombre = nombre
+        self.nivel = nivel
+        self.factor = factor
+
+
+class Caja:
+    def __init__(self, v):
+        self.v = v
+
+    def doble(self):
+        return self.v + self.v
+
+
+c = Config("prueba", 3, 1.5)
+for campo in ["nombre", "nivel", "factor"]:
+    print(campo, getattr(c, campo), hasattr(c, campo))
+print(hasattr(c, "otro"), getattr(c, "otro", "falta"))
+setattr(c, "nivel", 10)
+setattr(c, "factor", 2.5)
+print(c.nivel, c.factor)
+print(vars(c))
+print(c.__dict__["nombre"])
+try:
+    getattr(c, "color")
+except AttributeError as e:
+    print("AttributeError", e)
+
+
+def elegir(k: int):
+    if k == 0:
+        return Config("dinamico", 1, 0.5)
+    return k
+
+
+d = elegir(0)
+print(getattr(d, "nombre"), hasattr(d, "nivel"), hasattr(elegir(1), "nivel"))
+print(vars(d))
+
+cajas = [Caja(3), Caja("ab"), Caja([1, 2])]
+for x in cajas:
+    print(x.v, x.doble())
+print(sum(Caja(i).v for i in range(5)))
+
+total = 7
+g = globals()
+print("c" in g, "total" in g, g["total"])
+
+
+def f(a: int, b: str):
+    n = a * 2
+    m = b + "!"
+    return locals()
+
+
+print(f(4, "hola"))

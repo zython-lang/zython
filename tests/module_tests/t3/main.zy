@@ -1,0 +1,18 @@
+# A traceback names the frames of functions of another module, also of one
+# the compiler copies into its caller (a single expression: `a // b`).
+import os
+import traceback
+
+import mod
+
+for which in ("a", "b", "c"):
+    try:
+        if which == "a":
+            mod.pick([1, 2], 5)
+        elif which == "b":
+            mod.val({"x": 1}, "y")
+        else:
+            mod.ratio(3, 0)
+    except Exception as e:
+        tb = traceback.extract_tb(e.__traceback__)
+        print(type(e).__name__, [(os.path.splitext(os.path.basename(f.filename))[0], f.lineno, f.name) for f in tb])

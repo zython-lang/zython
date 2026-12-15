@@ -1,0 +1,6 @@
+def main():
+    a = [x for x in range(5)]
+    print(a)
+    b = [x * x for x in [1, 2, 3]]
+    print(b)
+    return

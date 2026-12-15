@@ -1,0 +1,35 @@
+# Cola, pila y BFS sobre un grafo (dict de listas, con una lista vacia entre
+# los valores), mas insert/pop/index/count/remove.
+# Cola y pila con listas, insert/pop, y un BFS sobre un grafo.
+def bfs(grafo, inicio):
+    visitados = [inicio]
+    cola = [inicio]
+    orden = []
+    while len(cola) > 0:
+        n = cola.pop(0)
+        orden.append(n)
+        for vecino in grafo[n]:
+            if vecino not in visitados:
+                visitados.append(vecino)
+                cola.append(vecino)
+    return orden
+
+
+def main():
+    grafo = {"a": ["b", "c"], "b": ["d"], "c": ["d", "e"], "d": [], "e": ["a"]}
+    print(bfs(grafo, "a"))
+
+    pila = []
+    for x in [1, 2, 3]:
+        pila.append(x)
+    print(pila.pop(), pila.pop(), pila)
+
+    xs = [1, 2, 3]
+    xs.insert(0, 0)
+    xs.insert(2, 99)
+    print(xs, xs.index(99), xs.count(1))
+    xs.remove(99)
+    print(xs, len(xs))
+
+
+main()

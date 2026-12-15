@@ -1,0 +1,41 @@
+# Semantica de referencia de los objetos: asignar comparte la instancia, mutar
+# por cualquier nombre se ve en todos, y `is` compara identidad. copy/deepcopy
+# si crean objetos nuevos.
+import copy
+
+
+class P:
+    def __init__(self, x, tags):
+        self.x = x
+        self.tags = tags
+
+
+def bump(p):
+    p.x += 1
+
+
+def main():
+    a = P(1, ["t"])
+    b = a
+    b.x = 99
+    print(a.x, b.x)
+
+    bump(a)
+    print(a.x)
+
+    xs = [a]
+    xs[0].x = 7
+    print(a.x)
+
+    print(a is b, a is P(7, []))
+
+    c = copy.copy(a)
+    c.x = 1
+    print(a.x, c.x, a is c)
+
+    d = copy.deepcopy(a)
+    d.tags.append("u")
+    print(a.tags, d.tags)
+
+
+main()

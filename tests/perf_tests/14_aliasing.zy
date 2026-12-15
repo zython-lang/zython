@@ -1,0 +1,24 @@
+def mutate(xs):
+    xs.append(99)
+    return len(xs)
+
+def main():
+    x = y = [1, 2]
+    y.append(3)
+    print(x, y, x is y)
+    a = [1]
+    print(mutate(a), a)
+    m = {"a": 1}
+    def touch(d):
+        d["b"] = 2
+    touch(m)
+    print(len(m))
+    rows = [[0, 0], [0, 0]]
+    row = rows[0]
+    row[0] = 5
+    print(rows)
+    nested = [[1], [2]]
+    copy_outer = list(nested)
+    copy_outer[0].append(9)
+    print(nested, copy_outer)
+main()

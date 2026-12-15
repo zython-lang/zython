@@ -1,0 +1,90 @@
+class P:
+    def __init__(self):
+        self.StartElementHandler = None
+        self.factory = dict
+    def feed(self, name):
+        if self.StartElementHandler is not None:
+            self.StartElementHandler(name, {"a": "1"})
+        if self.StartElementHandler:
+            self.StartElementHandler(name + "!", {})
+        return self.factory()
+
+class H:
+    def __init__(self):
+        self.seen = []
+    def start(self, name, attrs):
+        self.seen.append((name, attrs))
+
+def free(name, attrs):
+    print("free", name, attrs)
+
+p = P()
+h = H()
+p.StartElementHandler = h.start
+print(p.feed("x"))
+print(h.seen)
+p.StartElementHandler = free
+p.feed("y")
+q = P()
+q.feed("z")
+
+f = int
+print(f("3") + 1)
+g = list
+print(g("ab"))
+fs = [str, repr]
+print([h(5) for h in fs])
+class Q2:
+    def __init__(self, factory=list):
+        self.factory = factory
+    def make(self):
+        return self.factory()
+print(Q2().make(), Q2(dict).make(), Q2(set).make())
+conv = {"i": int, "f": float, "s": str}
+print(conv["i"]("12") + 1, conv["f"]("2.5"), conv["s"](7))
+pick = len
+print(pick([1, 2]))
+
+import re
+_m = re.compile(r'[a-zA-Z][-_.a-zA-Z0-9]*\s*').match
+class Base:
+    def __init__(self):
+        self.rawdata = ""
+    def scan(self, i, k):
+        rawdata = self.rawdata
+        n = len(rawdata)
+        if i == n:
+            return None, -1
+        m = _m(rawdata, i)
+        if m:
+            s = m.group()
+            if (i + len(s)) == n:
+                return None, -1
+            return s.strip().lower(), m.end()
+        else:
+            raise AssertionError("x")
+    def decl(self, i):
+        rawdata = self.rawdata
+        j = i + 2
+        if rawdata[j] == '[':
+            return -1
+        else:
+            d, j = self.scan(j, i)
+        if j < 0:
+            return j
+        if d == "doctype":
+            print("dt")
+        while 1:
+            c = rawdata[j:j+1]
+            if not c:
+                return -1
+            if c == ">":
+                return j + 1
+            j = j + 1
+class PB(Base):
+    def feed(self, data):
+        self.rawdata = self.rawdata + data
+        return self.decl(0)
+pb = PB()
+print(pb.feed("<!DOCTYPE html>"))
+print(getattr(pb, "decl")(0))

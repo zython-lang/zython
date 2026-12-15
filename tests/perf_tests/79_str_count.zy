@@ -1,0 +1,4 @@
+# str.count: un byte (vectorial), subcadenas sin solaparse, y "" que cuenta
+# caracteres, no bytes.
+s = "abcabcab" * 1000 + "ñandú"
+print(s.count("a"), s.count("ab"), s.count("abca"), s.count(""), "ñandú".count(""), "aaaa".count("aa"), "".count("x"), s.count("ú"))

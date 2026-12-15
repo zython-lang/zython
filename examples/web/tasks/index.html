@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasks — Zython on WebAssembly</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f1117; color: #e8e8ee; }
+    main { max-width: 520px; margin: 48px auto; padding: 0 16px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p.sub { color: #8b8b99; margin: 0 0 24px; }
+    .card { background: #181b24; border: 1px solid #262a36; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    #count { font-size: 40px; font-weight: 700; min-width: 80px; }
+    button { background: #2b6cf6; color: white; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 15px; cursor: pointer; }
+    button.ghost { background: #262a36; color: #c9c9d6; }
+    ul { list-style: none; padding: 0; margin: 12px 0 0; }
+    li { padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+    li:hover { background: #20242f; }
+    li.done { text-decoration: line-through; color: #6b6b78; }
+    #summary { color: #8b8b99; font-size: 13px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tasks</h1>
+    <p class="sub">Python compiled by Zython to WebAssembly. No interpreter.</p>
+    <div class="card">
+      <div class="row">
+        <span id="count">0</span>
+        <button id="sub" class="ghost">−</button>
+        <button id="add">+</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button id="new">New task</button>
+        <button id="clear" class="ghost">Clear done</button>
+      </div>
+      <ul id="list"></ul>
+      <div id="summary"></div>
+    </div>
+  </main>
+  <script type="module">
+    import { start } from './zython.js';
+    start('app.wasm', { console: null });
+  </script>
+</body>
+</html>

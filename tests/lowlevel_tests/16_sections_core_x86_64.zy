@@ -1,0 +1,40 @@
+# bare.layout unions, atomics with a memory order, a seqlock, cache_flush, and a
+# function in its own section placed by a linker script (build.zy).
+from zython.lowlevel import asm, Ptr, u8, u32, u64, i64
+from bare.layout import c_union, sizeof
+from bare.boot import section
+import bare.atomic as atomic
+import bare.cpu as cpu
+
+@c_union
+class Word:
+    full: u32
+    low: u8
+
+def put(s: str):
+    asm[i64]("syscall", out="={rax}", nr=("{rax}", 1), a=("{rdi}", 1), b=("{rsi}", Ptr[u8](s)), c=("{rdx}", len(s)), clobbers="rcx,r11,memory")
+
+def check(ok: bool):
+    put("yes\n" if ok else "no\n")
+
+@section(".text.boot")
+def early() -> int:
+    return 7
+
+buf = Ptr[u8].static(64)
+w = Ptr[Word](buf)
+w[0].full = 0x11223344
+check(sizeof(Word) == 4 and w[0].low == 0x44)
+c = Ptr[u64].static(2)
+atomic.store(c, 5, order="release")
+atomic.fetch_add(c, 3, order="relaxed")
+check(atomic.load(c, order="acquire") == 8)
+check(atomic.fetch_or(c, 16) == 8 and atomic.load(c) == 24)
+seq = c + 1
+atomic.seq_write_begin(seq)
+atomic.seq_write_end(seq)
+s0 = atomic.seq_read_begin(seq)
+check(s0 == 2 and not atomic.seq_read_retry(seq, s0))
+cpu.cache_flush(buf)
+check(early() == 7)
+asm("syscall", nr=("{rax}", 60), a=("{rdi}", 0), clobbers="rcx,r11,memory")

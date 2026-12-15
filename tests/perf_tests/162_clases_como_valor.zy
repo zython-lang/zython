@@ -1,0 +1,28 @@
+from typing import Any
+class A:
+    def __init__(self, policy=None):
+        self.p = policy
+class B(A):
+    pass
+def mk(factory, policy):
+    return factory(policy=policy)
+class P:
+    def __init__(self, f: Any = None):
+        self.f = f
+    def go(self):
+        return mk(self.f, 3)
+print(P(B).go().p, P(A).go().p)
+class M:
+    def __delitem__(self, name):
+        if name == 'z':
+            raise KeyError(name)
+        print("del", name)
+m = M()
+del m["a"]
+try:
+    del m["z"]
+except KeyError as e:
+    print("KeyError", e)
+registry = {"a": A, "b": B}
+objs = [registry[k](k) for k in ("a", "b")]
+print([type(o).__name__ for o in objs], [o.p for o in objs])

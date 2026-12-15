@@ -1,0 +1,2 @@
+// Sustituto vacío de <metal_stdlib> para compilar MSL en la CPU (ver
+// metal_cpu_prelude.h, que ya definió lo necesario).

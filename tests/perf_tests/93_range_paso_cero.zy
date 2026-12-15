@@ -1,0 +1,24 @@
+def f(s):
+    t = 0
+    for i in range(0, 10, s):
+        t += i
+    return t
+
+
+def g():
+    t = 0
+    for i in range(0, 5, 0):
+        t += i
+    return t
+
+
+try:
+    print(f(0))
+except ValueError as e:
+    print("VE", e)
+try:
+    print(g())
+except ValueError as e:
+    print("VE2", e)
+print(f(3))
+print([x for x in range(0, 3, 0)] if False else "ok")

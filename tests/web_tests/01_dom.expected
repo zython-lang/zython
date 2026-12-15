@@ -1,0 +1,21 @@
+out: valor: hola mundo
+out: numero: 42.0
+out: check: True
+out: check2: False
+out: texto: texto inicial
+out: texto2: ñandú 🐍
+out: attr: 42
+out: clase: True False
+out: existe: True False
+out: existe2: False
+out: valor2: OTRO 4
+out: eco: eco:zython
+out: js: 42
+out: storage: valor guardado True def
+out: storage2: False
+out: ventana: True
+out: rect: True
+out: prop: escribe 41.5
+out: prop num: 7.0
+out: scroll: 0.0 mandos: 0
+out: total: 4000

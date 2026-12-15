@@ -1,0 +1,21 @@
+import multiprocessing
+
+
+# `with Pool(n) as p`: un pool es gestor de contexto en Python, y al salir del
+# bloque se cierra.
+
+
+def cuadrado(n):
+    return n * n
+
+
+def main():
+    xs = [1, 2, 3, 4, 5, 6, 7, 8]
+    with multiprocessing.Pool(2) as p:
+        ys = p.map(cuadrado, xs)
+    print(ys)
+    print(sum(ys))
+
+
+if __name__ == "__main__":
+    main()

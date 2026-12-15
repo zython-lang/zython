@@ -1,0 +1,56 @@
+# Campos propietarios: pisar un campo que es el dueno unico de su valor suelta
+# el valor anterior. Tres cosas que tienen que salir bien a la vez:
+#
+#   * el lado derecho puede leer el valor viejo (`self.buf = [... self.buf ...]`),
+#     asi que se suelta **despues** de construir el nuevo;
+#   * un campo cuyo valor se guarda en otro sitio no es propietario, y soltarlo
+#     dejaria colgando al que lo guardo (`copia = obj.items`);
+#   * y con todo eso, un bucle que pisa el campo sin parar no crece.
+#
+# maxrss_kb: 9000
+
+
+class Marco:
+    def __init__(self):
+        self.pendientes = []
+        self.buf = [1, 0, 2, 0, 3]
+        self.etiqueta = ""
+
+    def fotograma(self, i):
+        # Un contenedor nuevo por vuelta, que pisa al anterior.
+        self.pendientes = [i, i + 1, i + 2, i + 3]
+        # El nuevo se construye leyendo el viejo. Se queda con los tres
+        # ultimos, asi que no crece.
+        self.buf = [x for x in self.buf if x > i - 3]
+        self.buf.append(i)
+        # Una cadena nueva por vuelta.
+        self.etiqueta = "f" + str(i)
+        return len(self.pendientes) + len(self.buf)
+
+
+class Caja:
+    def __init__(self):
+        self.items = [1, 2, 3]
+
+    def renovar(self, n):
+        self.items = [n, n, n]
+
+
+def main():
+    m = Marco()
+    total = 0
+    i = 0
+    while i < 300000:
+        total = total + m.fotograma(i)
+        i = i + 1
+    print(total, m.etiqueta, m.buf[:4], m.pendientes)
+
+    # Un alias guardado aparte: el campo deja de ser propietario y renovar no
+    # puede soltar lo que la copia todavia mira.
+    c = Caja()
+    copia = c.items
+    c.renovar(9)
+    print(copia, c.items)
+
+
+main()

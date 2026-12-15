@@ -1,0 +1,50 @@
+import os
+
+
+# open() sobre un fichero que no existe lanza FileNotFoundError, capturable.
+# Antes esto abortaba el programa: el `except` de Python no se veia nunca.
+
+
+def leer(ruta):
+    try:
+        fh = open(ruta)
+    except FileNotFoundError:
+        return "(no existe)"
+    datos = fh.read()
+    fh.close()
+    return datos
+
+
+def leer_o_crear(ruta, contenido):
+    try:
+        fh = open(ruta)
+        datos = fh.read()
+        fh.close()
+        return datos
+    except FileNotFoundError:
+        fh = open(ruta, "w")
+        fh.write(contenido)
+        fh.close()
+        return contenido
+
+
+def main():
+    print(leer("no_existe_jamas.txt"))
+
+    print(leer_o_crear("tmp_zy_49.txt", "creado\n"), end="")
+    print(leer_o_crear("tmp_zy_49.txt", "otro\n"), end="")
+
+    total = 0
+    for nombre in ["a.txt", "b.txt", "tmp_zy_49.txt"]:
+        try:
+            fh = open(nombre)
+            total = total + len(fh.read())
+            fh.close()
+        except OSError as e:
+            total = total + 1
+            print("fallo:", nombre)
+    print("total", total)
+
+
+main()
+os.remove("tmp_zy_49.txt")

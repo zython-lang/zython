@@ -1,0 +1,25 @@
+# Multiboot2 + Limine boot protocol headers in Zython Core (x86_64-freestanding).
+from zython.lowlevel import asm, Ptr, u8, i64
+import bare.boot as boot
+
+def sys_write(fd: int, buf: Ptr[u8], n: int) -> int:
+    return asm[i64]("syscall", out="={rax}", nr=("{rax}", 1), a=("{rdi}", fd), b=("{rsi}", buf), c=("{rdx}", n), clobbers="rcx,r11,memory")
+
+def sys_exit(code: int):
+    asm("syscall", nr=("{rax}", 60), a=("{rdi}", code), clobbers="rcx,r11,memory")
+
+def put(s: str):
+    sys_write(1, Ptr[u8](s), len(s))
+
+boot.multiboot2(0, 1024, 768, 32)
+rev = boot.limine_base_revision(3)
+fb = boot.limine_framebuffer()
+mm = boot.limine_memmap()
+hh = boot.limine_hhdm()
+rs = boot.limine_rsdp()
+ka = boot.limine_kernel_address()
+if rev == 3 and fb != 0 and mm != 0 and hh != 0 and rs != 0 and ka != 0:
+    put("boot headers ok\n")
+else:
+    put("boot headers bad\n")
+sys_exit(0)

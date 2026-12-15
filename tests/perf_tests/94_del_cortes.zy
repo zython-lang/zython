@@ -1,0 +1,21 @@
+xs = list(range(10))
+del xs[2:5]
+print(xs)
+ys = list(range(10))
+del ys[::2]
+print(ys)
+zs = [1, 2, 3, 4, 5, 6]
+del zs[-2:]
+print(zs)
+ws = list(range(10))
+del ws[1:8:3]
+print(ws)
+vs = [1, 2, 3]
+del vs[:]
+print(vs)
+us = list(range(10))
+del us[::-3]
+print(us)
+ts = list(range(10))
+del ts[7:2:-2]
+print(ts)

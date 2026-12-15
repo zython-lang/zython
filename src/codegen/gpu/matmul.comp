@@ -1,0 +1,82 @@
+#version 450
+// C = A @ B en float32 (Zython, rt_gpu.zig). Bloques de 128×128 por grupo
+// (256 hilos), 8×8 resultados por hilo en dos mitades de 4 filas y 4
+// columnas separadas 64 (así los hilos vecinos leen bancos distintos de la
+// memoria compartida), tramos de k de 16 y lecturas de la memoria compartida
+// de 4 en 4 (vec4). Las matrices son memoria del programa importada
+// (direcciones en las constantes). Un despacho hace las filas
+// [row0, row0 + 128·grupos_y).
+// Se compila una vez al desarrollar (gen.sh); el usuario no necesita glslc.
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(buffer_reference, std430, buffer_reference_align = 4) buffer F32 { float v[]; };
+layout(push_constant) uniform P { uint64_t a; uint64_t b; uint64_t c; uint M; uint N; uint K; uint row0; } p;
+// Por k: 128 filas de A y 128 columnas de B, como 32 vec4.
+shared vec4 As[16][32];
+shared vec4 Bs[16][32];
+
+void main() {
+    uint tx = gl_LocalInvocationID.x;
+    uint ty = gl_LocalInvocationID.y;
+    uint tid = ty * 16u + tx;
+    uint col0 = gl_WorkGroupID.x * 128u;
+    uint rowb = p.row0 + gl_WorkGroupID.y * 128u;
+    F32 A = F32(p.a);
+    F32 B = F32(p.b);
+    F32 C = F32(p.c);
+    vec4 acc[8][2];
+    for (uint i = 0u; i < 8u; i++) {
+        acc[i][0] = vec4(0.0);
+        acc[i][1] = vec4(0.0);
+    }
+    // Lo que carga cada hilo por tramo, en dos mitades: 4 filas de A de un
+    // mismo k (un vec4 de la memoria compartida) y 4 columnas seguidas de B
+    // de un k.
+    uint a_k = tid % 16u;         // k dentro del tramo
+    uint a_r = (tid / 16u) * 4u;  // 4 filas: a_r .. a_r+3 (0..60), y +64
+    uint b_k = tid / 32u;         // k dentro del tramo (y +8)
+    uint b_c = (tid % 32u) * 4u;  // 4 columnas: b_c .. b_c+3
+    for (uint k0 = 0u; k0 < p.K; k0 += 16u) {
+        uint gk = k0 + a_k;
+        for (uint h = 0u; h < 2u; h++) {
+            vec4 av;
+            for (uint i = 0u; i < 4u; i++) {
+                uint gr = rowb + h * 64u + a_r + i;
+                av[i] = (gr < p.M && gk < p.K) ? A.v[gr * p.K + gk] : 0.0;
+            }
+            As[a_k][h * 16u + a_r / 4u] = av;
+            uint gkb = k0 + b_k + h * 8u;
+            vec4 bv;
+            for (uint j = 0u; j < 4u; j++) {
+                uint gc = col0 + b_c + j;
+                bv[j] = (gkb < p.K && gc < p.N) ? B.v[gkb * p.N + gc] : 0.0;
+            }
+            Bs[b_k + h * 8u][b_c / 4u] = bv;
+        }
+        barrier();
+        for (uint kk = 0u; kk < 16u; kk++) {
+            vec4 a0 = As[kk][ty];
+            vec4 a1 = As[kk][ty + 16u];
+            vec4 b0 = Bs[kk][tx];
+            vec4 b1 = Bs[kk][tx + 16u];
+            for (uint i = 0u; i < 4u; i++) {
+                acc[i][0] += a0[i] * b0;
+                acc[i][1] += a0[i] * b1;
+                acc[i + 4u][0] += a1[i] * b0;
+                acc[i + 4u][1] += a1[i] * b1;
+            }
+        }
+        barrier();
+    }
+    for (uint i = 0u; i < 8u; i++) {
+        uint r = rowb + (i < 4u ? ty * 4u + i : 64u + ty * 4u + (i - 4u));
+        if (r >= p.M) continue;
+        for (uint h = 0u; h < 2u; h++) {
+            for (uint j = 0u; j < 4u; j++) {
+                uint cc = col0 + h * 64u + tx * 4u + j;
+                if (cc < p.N) C.v[r * p.N + cc] = acc[i][h][j];
+            }
+        }
+    }
+}

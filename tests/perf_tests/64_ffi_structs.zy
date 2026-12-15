@@ -1,0 +1,56 @@
+# FFI, segunda parte: struct con layout C pasado por puntero a una funcion de
+# libc, y arrays de tamano fijo como valor (sin bajar al monton).
+
+
+class Punto:
+    "clayout"
+
+    def __init__(self, x: i32, y: i32):
+        self.x = x
+        self.y = y
+
+
+def c_memset(p: ptr, c: i32, n: u64) -> ptr:
+    "extern: memset"
+    p.x = 0
+    p.y = 0
+    return p
+
+
+def norma(v: array[f64, 4]) -> f64:
+    t = 0.0
+    for x in v:
+        t = t + x * x
+    return t
+
+
+def escalar(v: array[f64, 4], k: f64) -> f64:
+    t = 0.0
+    i = 0
+    while i < len(v):
+        t = t + v[i] * k
+        i = i + 1
+    return t
+
+
+def main():
+    p = Punto(3, 4)
+    print(p.x, p.y)
+    c_memset(p, 0, 8)
+    print(p.x, p.y)
+
+    q = Punto(-1, 7)
+    print(q.x + q.y)
+
+    v = [1.0, 2.0, 3.0, 4.0]
+    print(norma(v))
+    print(escalar(v, 2.0))
+    print(norma([0.5, 0.5, 0.5, 0.5]))
+
+    total = 0.0
+    for i in range(1000):
+        total = total + norma([1.0, 1.0, 1.0, 1.0])
+    print(total)
+
+
+main()

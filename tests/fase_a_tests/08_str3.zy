@@ -1,0 +1,12 @@
+def main():
+    print(r"\d+")
+    print(len(r"\\"))
+    print("""a
+b
+c""")
+    print('''one''')
+    s = ("part1"
+         " part2"
+         " part3")
+    print(s)
+    print(f"{1+2}" "x")

@@ -1,0 +1,4 @@
+import beta
+
+def a_val():
+    return 1 + beta.b_val()

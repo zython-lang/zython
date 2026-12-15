@@ -1,0 +1,9 @@
+def main():
+    print(1_000_000)
+    print(0xFF, 0xff, 0XAB)
+    print(0o17, 0O10)
+    print(0b1010, 0B1111)
+    print(1e3)
+    print(1.5e-2)
+    print(1_0.2_5)
+    print(0xDE_AD)

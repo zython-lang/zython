@@ -1,0 +1,21 @@
+def main():
+    s = "abc"
+    e = ""
+    xs = [1]
+    ys = []
+    n = 0
+    m = 5
+    print(s and m)
+    print(e and m)
+    print(s or e)
+    print(e or s)
+    print(n or m)
+    print(m or n)
+    print(not e, not s, not n, not m)
+    print(xs and ys)
+    print(ys or xs)
+    if s and m:
+        print("both")
+    v = (e or "dflt")
+    print(v)
+main()

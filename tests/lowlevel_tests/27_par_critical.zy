@@ -1,0 +1,24 @@
+# A par loop whose body updates items in place (x[i] += v, inside and
+# outside with critical()): the temporaries of those updates are each
+# iteration's own, so the loop runs on every core (it ran in series).
+from zython.lowlevel import Ptr, f32, i64
+
+
+def leaf(K: i64, H: i64, src: Ptr[f32], out: Ptr[f32]):
+    for i in range(H):
+        out[i] = 0.0
+    for b in par(range(0, K), schedule="dynamic"):
+        loc = Ptr[f32].stack(64)
+        for j in range(0, H):
+            loc[j] += src[b * H + j]
+        with critical():
+            for i in range(0, H):
+                out[i] += loc[i]
+
+
+src = Ptr[f32](8 * 64)
+for k in range(8 * 64):
+    src[k] = 1.0
+out = Ptr[f32](64)
+leaf(8, 64, src, out)
+print(out[0], out[63])

@@ -1,0 +1,7 @@
+yes
+yes
+yes
+yes
+yes
+exit=0
+.text.boot 0000000000400000

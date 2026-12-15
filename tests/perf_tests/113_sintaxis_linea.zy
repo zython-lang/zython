@@ -1,0 +1,56 @@
+# Sintaxis de una línea: `;`, cuerpos en la misma línea, `import a, b`;
+# variables de clase leídas desde el módulo y por la instancia; funciones
+# que caen por el final (devuelven None) y `is not None` que estrecha.
+import os, time as t, sys
+a = 1; b = 2;
+print(a, b, t.time() > 0, os.sep)
+if a: print("x"); print("y")
+else: print("no")
+for i in range(2): print(i)
+while b > 0: b -= 1
+class E(Exception): pass
+class P: x = 1; y = 2
+def f(v): return v * 2
+try: raise E("boom")
+except E as e: print("capturado", e)
+print(f(21), P.x + P.y, b)
+def g():
+    q = 3; r = 4
+    if q: return q + r
+print(g())
+def g2(q):
+    r = 4
+    if q:
+        return q + r
+def h(x):
+    for i in range(x):
+        if i == 3:
+            return "tres"
+class A:
+    def m(self, k):
+        if k > 1:
+            return k * 2.5
+def w():
+    while True:
+        return 5
+print(g2(3), g2(0), h(5), h(2), A().m(2), A().m(0), w())
+v = g2(3)
+if v is not None:
+    print(v + 1)
+def f3(k):
+    if k > 0:
+        return k * 1.5
+x = f3(2)
+if x is not None:
+    print(x + 1, x * 2, x > 1)
+y = f3(-1)
+if y is None:
+    print("nada")
+else:
+    print(y - 1)
+class Q:
+    n = 5
+    def __init__(self):
+        self.a = 0
+q = Q()
+print(Q.n * 2, q.n + 1)

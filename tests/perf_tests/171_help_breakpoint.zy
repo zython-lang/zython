@@ -1,0 +1,5 @@
+def area(w, h):
+    """Return the area."""
+    return w * h
+help(area)
+print("done")

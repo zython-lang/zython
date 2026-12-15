@@ -1,0 +1,17 @@
+class Q(dict):
+    def __init__(self, safe):
+        self.safe = safe
+    def __repr__(self):
+        return f"<Q {dict(self)!r}>"
+    def __missing__(self, b):
+        res = chr(b) if b in self.safe else "%{:02X}".format(b)
+        self[b] = res
+        return res
+q = Q({97, 98})
+print(q[97], q[32], len(q))
+print(repr(q))
+print(sorted(dict(q).items()), list(q), set(q) == {97, 32})
+class L(list):
+    pass
+l = L([3, 1, 2])
+print(list(l), sorted(l), tuple(l))

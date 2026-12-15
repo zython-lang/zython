@@ -1,0 +1,32 @@
+# Valores por defecto mutables: Python los crea una vez y todas las llamadas
+# comparten el mismo objeto (memo={}, log=[]), en funciones y en métodos.
+def fib(n, memo={}):
+    if n in memo:
+        return memo[n]
+    r = n if n < 2 else fib(n - 1) + fib(n - 2)
+    memo[n] = r
+    return r
+print(fib(80))
+def acc(x, into=[]):
+    into.append(x)
+    return into
+acc(1)
+print(acc(2))
+class C:
+    def __init__(self, items=[]):
+        self.items = items
+    def add(self, x, log=[]):
+        log.append(x)
+        return len(log)
+c1 = C(); c1.items.append(1); c2 = C()
+print(c2.items, c1.add("a"), c2.add("b"))
+def f(x, log=[]):
+    log.append(x)
+    return len(log)
+print(f("a"), f("b"))
+class C:
+    def add(self, x, log=[]):
+        log.append(x)
+        return len(log)
+c = C()
+print(c.add("a"), c.add("b"))

@@ -1,0 +1,48 @@
+import multiprocessing
+
+
+def sq(x):
+    return x * x + 1
+
+
+def busy(n):
+    total = 0
+    for i in range(n * 1000):
+        total += i % 7
+    return total
+
+
+def say(name, n):
+    total = 0
+    for i in range(n):
+        total += i
+    print(name, total)
+
+
+def main():
+    p = multiprocessing.Pool(4)
+    print(p.map(sq, [1, 2, 3, 4, 5, 6, 7, 8]))
+    print(p.map(busy, [3, 4, 5, 6]))
+    p.close()
+    p.join()
+    print(multiprocessing.cpu_count() >= 1)
+
+    # Un proceso cada vez, para que el orden de la salida sea determinista.
+    for i in range(3):
+        child = multiprocessing.Process(target=say, args=("hijo" + str(i), 100 + i))
+        child.start()
+        child.join()
+
+    # Los tres a la vez: solo el padre imprime, después de esperarlos.
+    procs = []
+    for i in range(3):
+        pr = multiprocessing.Process(target=say, args=("juntos", 10))
+        pr.start()
+        procs.append(pr)
+    for q in procs:
+        q.join()
+    print("fin")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,66 @@
+import socket
+import os
+
+
+# socket con excepciones de verdad: conectar a un puerto cerrado lanza
+# ConnectionRefusedError, y accept() devuelve (conn, addr) como en Python.
+
+
+def puerto_cerrado(puerto):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.connect(("127.0.0.1", puerto))
+        s.close()
+        return "conectado"
+    except ConnectionRefusedError:
+        s.close()
+        return "rechazado"
+
+
+def libre(desde):
+    # Un puerto concreto puede estar ocupado (o en TIME_WAIT de una ejecucion
+    # anterior), asi que se busca uno libre: bind() lanza OSError, como en
+    # Python, y eso es justo lo que se captura aqui.
+    puerto = desde
+    while puerto < desde + 50:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", puerto))
+            s.close()
+            return puerto
+        except OSError:
+            s.close()
+            puerto = puerto + 1
+    return desde
+
+
+def servir(desde):
+    puerto = libre(desde)
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", puerto))
+    srv.listen(1)
+
+    pid = os.fork()
+    if pid == 0:
+        cli = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        cli.connect(("127.0.0.1", puerto))
+        cli.sendall(b"hola")
+        cli.close()
+        os._exit(0)
+
+    conn, addr = srv.accept()
+    datos = conn.recv(16)
+    conn.close()
+    srv.close()
+    os.wait()
+    return datos, addr[0]
+
+
+def main():
+    print(puerto_cerrado(1))
+
+    datos, host = servir(45917)
+    print(len(datos), host)
+
+
+main()

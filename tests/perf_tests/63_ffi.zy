@@ -1,0 +1,65 @@
+# FFI con C: declarar un simbolo de libc con el docstring `extern:`, y dejar el
+# cuerpo como el equivalente que ejecuta el interprete. El archivo sigue siendo
+# un programa Python valido que da el mismo resultado, que es el invariante del
+# proyecto.
+
+
+def c_strlen(s: str) -> u64:
+    "extern: strlen"
+    return len(s)
+
+
+def c_abs(x: i32) -> i32:
+    "extern: abs"
+    return -x if x < 0 else x
+
+
+def c_atoi(s: str) -> i32:
+    "extern: atoi"
+    n = 0
+    signo = 1
+    i = 0
+    if len(s) > 0 and s[0] == "-":
+        signo = -1
+        i = 1
+    while i < len(s):
+        c = s[i]
+        if c < "0" or c > "9":
+            break
+        n = n * 10 + (ord(c) - 48)
+        i = i + 1
+    return signo * n
+
+
+def c_malloc(n: u64) -> ptr:
+    "extern: malloc"
+    return None
+
+
+def c_free(p: ptr) -> None:
+    "extern: free"
+    return None
+
+
+def suma_anchos(a: i32, b: i32) -> i32:
+    return a + b
+
+
+def main():
+    print(c_strlen("hola"), c_strlen(""), c_strlen("con espacios"))
+    print(c_abs(-7), c_abs(5), c_abs(0))
+    print(c_atoi("123"), c_atoi("-45"), c_atoi("7x"))
+
+    p = c_malloc(128)
+    c_free(p)
+    print("memoria ok")
+
+    print(suma_anchos(2, 3), suma_anchos(-10, 4))
+
+    total = 0
+    for i in range(1000):
+        total = total + c_abs(-i)
+    print("total", total)
+
+
+main()

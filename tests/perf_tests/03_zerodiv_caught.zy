@@ -1,0 +1,20 @@
+def f(a, b):
+    try:
+        return a // b
+    except ZeroDivisionError:
+        return -1
+
+def g(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError:
+        return -2.0
+
+def main():
+    print(f(7, 0), f(7, 2))
+    print(g(7, 0), g(7, 2))
+    x = 5
+    y = 0
+    print(x % y)
+
+main()

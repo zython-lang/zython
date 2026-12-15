@@ -1,0 +1,40 @@
+# `ThreadLocal[T]` (C's `_Thread_local`): a module variable each thread has
+# its own copy of, starting from the value written (known when compiling).
+import threading
+
+from zython.lowlevel import Ptr, ThreadLocal, i64, u8
+
+count: ThreadLocal[i64] = 0
+buf: ThreadLocal[Ptr[u8]] = Ptr[u8]()
+
+
+def bump(n: i64) -> i64:
+    global count
+    for _ in range(n):
+        count += 1
+    return count
+
+
+def lazy() -> i64:
+    global buf
+    if buf.address() == 0:
+        buf = Ptr[u8](16)
+    buf[0] += 1
+    return buf[0]
+
+
+results = []
+
+
+def worker(n):
+    results.append((bump(n), lazy(), lazy()))
+
+
+print(bump(5), lazy())
+ts = [threading.Thread(target=worker, args=(k,)) for k in (3, 7)]
+for t in ts:
+    t.start()
+for t in ts:
+    t.join()
+print(sorted(results))
+print(bump(1), lazy())

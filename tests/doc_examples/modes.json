@@ -1,0 +1,61 @@
+{
+  "docs/capi.md#1": {
+    "mode": "run",
+    "pure": false
+  },
+  "docs/concurrency.md#2": {
+    "mode": "fragment"
+  },
+  "docs/concurrency.md#3": {
+    "mode": "run",
+    "pure": false
+  },
+  "docs/lowlevel.md#5": {
+    "mode": "fragment"
+  },
+  "docs/lowlevel.md#6": {
+    "mode": "fragment"
+  },
+  "docs/lowlevel.md#7": {
+    "mode": "fragment"
+  },
+  "docs/lowlevel.md#8": {
+    "mode": "fragment"
+  },
+  "docs/math.md#3": {
+    "mode": "run",
+    "prelude": "import math\n"
+  },
+  "docs/math.md#4": {
+    "approx": [
+      2.099531693625179
+    ],
+    "mode": "run"
+  },
+  "docs/spec.md#1": {
+    "mode": "fragment"
+  },
+  "docs/targets.md#1": {
+    "args": [
+      "--target",
+      "x86_64-uefi"
+    ],
+    "mode": "build"
+  },
+  "docs/targets.md#2": {
+    "args": [
+      "--target",
+      "web"
+    ],
+    "mode": "build"
+  },
+  "docs/targets.md#3": {
+    "args": [
+      "--lib"
+    ],
+    "mode": "build"
+  },
+  "docs/targets.md#4": {
+    "mode": "fragment"
+  }
+}

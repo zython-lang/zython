@@ -1,0 +1,25 @@
+def f(xs):
+    try:
+        return sorted(xs, key=lambda x: 10 // x)
+    except ZeroDivisionError:
+        return "caught sorted"
+
+print(f([3, 1, 2]))
+print(f([3, 0, 2]))
+try:
+    print(min([1, 0], key=lambda x: 1 / x))
+except ZeroDivisionError as e:
+    print("caught min:", e)
+try:
+    print(max([], key=lambda x: 1 // x))
+except ValueError as e:
+    print("caught max:", e)
+print(max([2, 5, 1], key=lambda x: -x))
+print(sorted(["bb", "a", "ccc"], key=lambda s: len(s), reverse=True))
+ys = [2, 0, 1]
+try:
+    ys.sort(key=lambda v: 5 // v)
+except ZeroDivisionError:
+    print("caught sort", ys)
+ys.sort(key=lambda v: -v)
+print(ys)

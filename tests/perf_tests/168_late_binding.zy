@@ -1,0 +1,48 @@
+fs = [lambda: i for i in range(3)]
+print([f() for f in fs])
+gs = []
+for j in range(3):
+    gs.append(lambda: j)
+print([g() for g in gs])
+def mk():
+    return [lambda: k * 10 for k in range(3)]
+print([h() for h in mk()])
+hs = [lambda x, i=i: x + i for i in range(3)]
+print([h(1) for h in hs])
+ds = {k: (lambda: k) for k in "ab"}
+print({k: f() for k, f in ds.items()})
+ss = [[lambda: (a, b) for a in range(2)] for b in range(2)]
+print([[f() for f in row] for row in ss])
+def outer():
+    res = []
+    for b in range(2):
+        def inner():
+            r = []
+            for a in range(2):
+                r.append(lambda: (a, b))
+            return r
+        res.append(inner())
+    return res
+print([[f() for f in row] for row in outer()])
+def outer_s():
+    b = 1
+    def inner():
+        f = lambda: b
+        return f()
+    return inner()
+print(outer_s())
+def outer_s2():
+    b = 1
+    def inner():
+        return b
+    b = 2
+    return inner()
+print(outer_s2())
+def outer_s3():
+    b = 1
+    def inner():
+        f = lambda: b
+        return f()
+    b = 3
+    return inner()
+print(outer_s3())

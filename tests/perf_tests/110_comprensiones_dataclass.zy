@@ -1,0 +1,55 @@
+# Desempaquetado en comprensiones (`for i, x in ...`), filtros con la
+# verdad de Python (`if x` sobre un entero), asignación a una rebanada con
+# paso (en su sitio, con su ValueError), y `@dataclass` importado de
+# `dataclasses` con su `__repr__` y su `__eq__`.
+import dataclasses
+from dataclasses import dataclass
+
+
+@dataclass
+class Item:
+    name: str
+    qty: int
+
+
+@dataclasses.dataclass
+class Punto:
+    x: int
+    y: int
+
+
+xs = [3, 0, 5, 0, 7]
+print([i for i, x in enumerate(xs) if x])
+print({k: v * 2 for k, v in [("a", 1), ("b", 2)]})
+print(sum(a * b for a, b in zip([1, 2, 3], [4, 5, 6])))
+pares = [(1, "uno"), (2, "dos")]
+print([(n, s.upper()) for n, s in pares for c in s if c != "o"])
+print(sorted({s for _, s in pares}))
+print([w for w in ["", "a", "", "bc"] if w])
+
+
+def primes_below(n: int) -> list[int]:
+    sieve = [True] * n
+    sieve[0:2] = [False, False]
+    for i in range(2, int(n ** 0.5) + 1):
+        if sieve[i]:
+            sieve[i * i :: i] = [False] * len(range(i * i, n, i))
+    return [i for i, is_prime in enumerate(sieve) if is_prime]
+
+
+print(len(primes_below(1_000_000)))
+t = list(range(10))
+alias = t
+t[::-3] = [0, 0, 0, 0]
+print(alias)
+t[8:2:-2] = [1, 2, 3]
+print(t)
+try:
+    t[::2] = [1]
+except ValueError as e:
+    print("ValueError", e)
+
+i = Item("bolt", 3)
+print(i, Punto(1, 2))
+print([i], repr(i))
+print(Item("a", 1) == Item("a", 1), Item("a", 1) == Item("a", 2))

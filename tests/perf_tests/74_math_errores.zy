@@ -1,0 +1,73 @@
+# Los errores de `math`, como en Python: dominio (ValueError, con el mensaje
+# y el valor) y rango (OverflowError).
+import math
+
+
+def prueba_sqrt(x: float) -> str:
+    try:
+        return str(math.sqrt(x))
+    except ValueError as e:
+        return "ValueError: " + str(e)
+
+
+def prueba_log(x: float) -> str:
+    try:
+        return str(math.log(x))
+    except ValueError as e:
+        return "ValueError: " + str(e)
+
+
+def prueba_exp(x: float) -> str:
+    try:
+        return str(math.exp(x))
+    except OverflowError as e:
+        return "OverflowError: " + str(e)
+
+
+def prueba_pow(x: float, y: float) -> str:
+    try:
+        return str(math.pow(x, y))
+    except ValueError as e:
+        return "ValueError: " + str(e)
+    except OverflowError as e:
+        return "OverflowError: " + str(e)
+
+
+def prueba_trig(x: float) -> str:
+    try:
+        return str(math.acos(x)) + " " + str(math.asin(x))
+    except ValueError as e:
+        return "ValueError: " + str(e)
+
+
+print(prueba_sqrt(4.0), prueba_sqrt(-1.0), prueba_sqrt(-2.5))
+print(prueba_log(1.0), prueba_log(0.0), prueba_log(-3.0))
+print(prueba_exp(1.0), prueba_exp(1000.0))
+print(prueba_pow(2.0, 10.0), prueba_pow(0.0, -1.0), prueba_pow(-8.0, 0.5), prueba_pow(10.0, 400.0))
+print(prueba_trig(0.5), prueba_trig(2.0))
+
+for f in [0.5, 1.0, 0.0]:
+    try:
+        print(math.atanh(f))
+    except ValueError as e:
+        print("atanh:", e)
+
+try:
+    print(math.gamma(-2.0))
+except ValueError as e:
+    print("gamma:", e)
+
+try:
+    print(math.cosh(1000.0))
+except ArithmeticError as e:
+    print("cosh:", e)
+
+try:
+    print(math.log(8.0, 1.0))
+except ZeroDivisionError as e:
+    print("log base 1:", e)
+
+print(math.log(8.0, 2.0), math.log10(1000.0), math.log2(1024.0))
+
+# Sin capturar: traza de Python y salida 1.
+print(math.sqrt(-9.0))

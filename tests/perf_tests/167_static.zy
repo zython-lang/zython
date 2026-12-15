@@ -1,0 +1,25 @@
+# zython.lowlevel: Static parameters (one instance per value), if on them
+# decided when compiling, static_range loops unrolled.
+from zython.lowlevel import Static, static_range, Vec, f32
+
+def power(x: float, n: Static[int]) -> float:
+    r = 1.0
+    for i in static_range(n):
+        r *= x
+    return r
+
+def describe(n: Static[int]) -> str:
+    if n > 3:
+        return "big"
+    return "small"
+
+def lanes_sum(v: Vec[f32, 4]) -> float:
+    t = 0.0
+    for i in static_range(4):
+        t += v[i]
+    return t
+
+print(power(2.0, 10), power(3.0, 3), describe(2), describe(7))
+print(lanes_sum(Vec[f32, 4]([1.0, 2.0, 3.0, 4.0])))
+for k in static_range(2, 5):
+    print("k", k)

@@ -1,0 +1,18 @@
+import mathy
+import mathy as m2
+import pkg
+import pkg.deep
+from strings import shout, double as sdouble
+from mathy import *
+
+def main():
+    print(mathy.double(4), m2.LIMIT, mathy.over_limit(11))
+    print(pkg.who(), pkg.NAME, pkg.deep.quad(3), pkg.deep.modname())
+    print(shout("hi"), sdouble("ab"))
+    print(double(21), over_limit(3), LIMIT)
+    b = Box(7)
+    print(b.get())
+    if __name__ == "__main__":
+        print("is main")
+
+main()

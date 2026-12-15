@@ -1,0 +1,55 @@
+# Una variable que recibe tipos distintos en cada rama es dinámica, y puede
+# guardar objetos del programa y del runtime (un hash): sus métodos se
+# llaman igual (despacho por el objeto), y uno que no existe es un
+# `AttributeError`.
+import hashlib
+
+
+class Punto:
+    def __init__(self, x: int, y: int):
+        self.x = x
+        self.y = y
+
+    def norma1(self) -> int:
+        return abs(self.x) + abs(self.y)
+
+    def mover(self, d: int) -> str:
+        self.x += d
+        return "movido " + str(self.x)
+
+
+class Nombre:
+    def __init__(self, s: str):
+        self.s = s
+
+    def norma1(self) -> int:
+        return len(self.s)
+
+
+def hacer(k: int):
+    if k == 0:
+        v = Punto(3, -4)
+    elif k == 1:
+        v = Nombre("zython")
+    elif k == 2:
+        v = hashlib.sha256(b"abc")
+    else:
+        v = k
+    return v
+
+
+for k in range(2):
+    o = hacer(k)
+    print(o.norma1())
+p = hacer(0)
+print(p.mover(10))
+print(p.norma1())
+h = hacer(2)
+h.update(b"def")
+print(h.hexdigest())
+print(hashlib.sha256(b"abcdef").hexdigest())
+n = hacer(5)
+try:
+    print(n.norma1())
+except AttributeError as e:
+    print("AttributeError", e)

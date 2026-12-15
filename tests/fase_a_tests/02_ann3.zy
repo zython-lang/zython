@@ -1,0 +1,4 @@
+def g(a: list[list[int]]) -> list[int]:
+    return a[0]
+def main():
+    print(g([[1, 2], [3]]))

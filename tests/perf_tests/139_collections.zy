@@ -1,0 +1,86 @@
+# collections nativo: deque, Counter, defaultdict, OrderedDict (repr, métodos,
+# operadores, isinstance, type().__name__, en clases y funciones).
+from collections import Counter, defaultdict, deque, OrderedDict
+import collections
+
+a = Counter("aabbbc")
+b = Counter("abd")
+print(a + b, a - b, a | b, a & b)
+print(sorted(a.elements()), a.total(), a.most_common(1))
+a.subtract("aaa")
+print(a)
+print(Counter({"x": 3, "y": 1}), Counter(x=2, y=5))
+
+def zero():
+    return -1
+g = defaultdict(zero)
+g["q"] += 5
+print(g["q"], g["w"], dict(g))
+h = defaultdict(lambda: "none")
+print(h["k"], len(h))
+nested = defaultdict(lambda: 0)
+for w in "a b a".split():
+    nested[w] += 1
+print(dict(nested))
+s = defaultdict(set)
+s["a"].add(1)
+s["a"].add(1)
+print(s)
+
+def bfs(n):
+    graph = {i: [(i * 2) % n, (i * 3 + 1) % n] for i in range(n)}
+    seen = {0}
+    q = deque([0])
+    order = 0
+    while q:
+        v = q.popleft()
+        order += v
+        for w in graph[v]:
+            if w not in seen:
+                seen.add(w)
+                q.append(w)
+    return order, len(seen)
+print(bfs(200000))
+
+d = collections.deque(maxlen=3)
+for i in range(6):
+    d.append(i)
+d.appendleft(99)
+print(d, d.maxlen, list(reversed(d)), d.count(4))
+d.extendleft([7, 8])
+print(d)
+try:
+    deque().popleft()
+except IndexError as e:
+    print("IndexError", e)
+od = OrderedDict([("a", 1), ("b", 2)])
+od["c"] = 3
+od.move_to_end("a", last=False)
+print(od, list(od.items()), od.popitem(last=False))
+
+from collections import Counter, defaultdict, deque, OrderedDict
+
+def top(words):
+    c = Counter(words)
+    return c.most_common(2)
+
+class Index:
+    def __init__(self):
+        self.by_letter = defaultdict(list)
+        self.recent = deque(maxlen=2)
+    def add(self, w):
+        self.by_letter[w[0]].append(w)
+        self.recent.append(w)
+
+ix = Index()
+for w in ["apple", "avocado", "banana", "cherry"]:
+    ix.add(w)
+print(dict(ix.by_letter), ix.recent)
+print(top(["a", "b", "a", "c", "a", "b"]))
+c = Counter("hello")
+d = defaultdict(int)
+q = deque([1])
+o = OrderedDict()
+print(type(c).__name__, type(d).__name__, type(q).__name__, type(o).__name__)
+print(isinstance(c, Counter), isinstance(c, dict), isinstance(q, deque), isinstance(d, defaultdict), isinstance(o, OrderedDict))
+print(sorted(c), [k for k in c], "l" in c, c["l"])

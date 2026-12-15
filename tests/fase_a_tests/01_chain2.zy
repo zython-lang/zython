@@ -1,0 +1,7 @@
+def main():
+    lst = [0, 0, 0]
+    i = j = 1
+    lst[i] = lst[j] = 9
+    print(lst)
+    p = q = r = "z"
+    print(p + q + r)
